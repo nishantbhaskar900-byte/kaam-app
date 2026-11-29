@@ -22,6 +22,303 @@ const JOB_TYPES = [
 
 const MODE_STORAGE_KEY = 'kaam_app_mode_v2';
 const SEEN_NOTIFS_STORAGE_KEY = 'kaam_seen_notification_ids_v1';
+const LANG_STORAGE_KEY = 'kaam_app_language_v1';
+
+export type AppLanguage = 'en' | 'hi' | 'gu' | 'mr' | 'ta' | 'te' | 'bn' | 'pa';
+
+export const SUPPORTED_LANGUAGES: { code: AppLanguage; label: string; native: string }[] = [
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা' },
+  { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
+];
+
+const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
+  en: {
+    appName: 'Kaam Connect',
+    tagline: 'Daily Work • Instant Orders • Trusted Network',
+    login: 'Log In',
+    signup: 'Sign Up',
+    phoneNumber: 'Phone Number',
+    sendOtp: 'Send OTP',
+    jobPost: 'Job Post',
+    jobFind: 'Job Find',
+    tapToSwitch: 'Tap to Switch',
+    postNewJob: '+ Post New Job',
+    closePostForm: '✕ Close Post New Job Form',
+    search: 'Search',
+    clear: 'Clear',
+    suggestions: 'Suggestions',
+    activeJobsSchedule: 'Active Jobs & Schedule',
+    availableJobs: 'Available Jobs',
+    activeJobs: 'Active Jobs',
+    history: 'History',
+    messages: 'Messages',
+    home: 'Home',
+    yourJobs: 'Your Jobs',
+    connect: 'Connect',
+    you: 'You',
+    notifications: 'Notifications',
+    close: 'Close',
+    changeLanguage: 'Change Language',
+    settings: 'Settings',
+    privacySecurity: 'Privacy & Security',
+    refer: 'Refer',
+    aboutUs: 'About Us',
+    logout: 'Log Out',
+    registerWorkCard: 'Register Work Card',
+    myRating: 'My Rating',
+  },
+  hi: {
+    appName: 'काम कनेक्ट',
+    tagline: 'दैनिक काम • तुरंत ऑर्डर • भरोसेमंद नेटवर्क',
+    login: 'लॉग इन',
+    signup: 'साइन अप',
+    phoneNumber: 'फ़ोन नंबर',
+    sendOtp: 'OTP भेजें',
+    jobPost: 'जॉब पोस्ट',
+    jobFind: 'जॉब खोजें',
+    tapToSwitch: 'बदलने के लिए टैप करें',
+    postNewJob: '+ नई जॉब पोस्ट करें',
+    closePostForm: '✕ जॉब फॉर्म बंद करें',
+    search: 'खोजें',
+    clear: 'साफ़ करें',
+    suggestions: 'सुझाव',
+    activeJobsSchedule: 'सक्रिय काम और शेड्यूल',
+    availableJobs: 'उपलब्ध जॉब्स',
+    activeJobs: 'सक्रिय जॉब्स',
+    history: 'इतिहास',
+    messages: 'संदेश',
+    home: 'होम',
+    yourJobs: 'आपकी जॉब्स',
+    connect: 'कनेक्ट',
+    you: 'आप',
+    notifications: 'सूचनाएं',
+    close: 'बंद करें',
+    changeLanguage: 'भाषा बदलें',
+    settings: 'सेटिंग्स',
+    privacySecurity: 'गोपनीयता और सुरक्षा',
+    refer: 'रेफ़र करें',
+    aboutUs: 'हमारे बारे में',
+    logout: 'लॉग आउट',
+    registerWorkCard: 'वर्क कार्ड रजिस्टर करें',
+    myRating: 'मेरी रेटिंग',
+  },
+  gu: {
+    appName: 'કામ કનેક્ટ',
+    tagline: 'દૈનિક કામ • ત્વરિત ઓર્ડર • વિશ્વસનીય નેટવર્ક',
+    login: 'લોગ ઇન',
+    signup: 'સાઇન અપ',
+    phoneNumber: 'ફોન નંબર',
+    sendOtp: 'OTP મોકલો',
+    jobPost: 'જોબ પોસ્ટ',
+    jobFind: 'જોબ શોધો',
+    tapToSwitch: 'બદલવા માટે ટેપ કરો',
+    postNewJob: '+ નવી જોબ પોસ્ટ કરો',
+    closePostForm: '✕ જોબ ફોર્મ બંધ કરો',
+    search: 'શોધો',
+    clear: 'સાફ કરો',
+    suggestions: 'સૂચનો',
+    activeJobsSchedule: 'સક્રિય કામ અને શેડ્યૂલ',
+    availableJobs: 'ઉપલબ્ધ જોબ્સ',
+    activeJobs: 'સક્રિય જોબ્સ',
+    history: 'ઇતિહાસ',
+    messages: 'સંદેશા',
+    home: 'હોમ',
+    yourJobs: 'તમારી જોબ્સ',
+    connect: 'કનેક્ટ',
+    you: 'તમે',
+    notifications: 'સૂચનાઓ',
+    close: 'બંધ કરો',
+    changeLanguage: 'ભાષા બદલો',
+    settings: 'સેટિંગ્સ',
+    privacySecurity: 'ગોપનીયતા અને સુરક્ષા',
+    refer: 'રેફર કરો',
+    aboutUs: 'અમારા વિશે',
+    logout: 'લોગ આઉટ',
+    registerWorkCard: 'વર્ક કાર્ડ નોંધાવો',
+    myRating: 'મારું રેટિંગ',
+  },
+  mr: {
+    appName: 'काम कनेक्ट',
+    tagline: 'दैनंदिन काम • त्वरित ऑर्डर • विश्वासार्ह नेटवर्क',
+    login: 'लॉग इन',
+    signup: 'साइन अप',
+    phoneNumber: 'फोन नंबर',
+    sendOtp: 'OTP पाठवा',
+    jobPost: 'जॉब पोस्ट',
+    jobFind: 'जॉब शोधा',
+    tapToSwitch: 'बदलण्यासाठी टॅप करा',
+    postNewJob: '+ नवीन जॉब पोस्ट करा',
+    closePostForm: '✕ जॉब फॉर्म बंद करा',
+    search: 'शोधा',
+    clear: 'साफ करा',
+    suggestions: 'सुचना / सुचवलेले',
+    activeJobsSchedule: 'सक्रिय कामे आणि वेळापत्रक',
+    availableJobs: 'उपलब्ध जॉब्स',
+    activeJobs: 'सक्रिय जॉब्स',
+    history: 'इतिहास',
+    messages: 'संदेश',
+    home: 'होम',
+    yourJobs: 'तुमचे जॉब्स',
+    connect: 'कनेक्ट',
+    you: 'तुम्ही',
+    notifications: 'सूचना',
+    close: 'बंद करा',
+    changeLanguage: 'भाषा बदला',
+    settings: 'सेटिंग्ज',
+    privacySecurity: 'गोपनीयता आणि सुरक्षा',
+    refer: 'रेफर करा',
+    aboutUs: 'आमच्याबद्दल',
+    logout: 'लॉग आउट',
+    registerWorkCard: 'वर्क कार्ड नोंदणी',
+    myRating: 'माझे रेटिंग',
+  },
+  ta: {
+    appName: 'காம் கனெக்ட்',
+    tagline: 'தினசரி வேலை • உடனடி ஆர்டர் • நம்பகமான வலைப்பின்னல்',
+    login: 'உள்நுழைக',
+    signup: 'பதிவு செய்க',
+    phoneNumber: 'தொலைபேசி எண்',
+    sendOtp: 'OTP அனுப்பு',
+    jobPost: 'வேலை பதிவு',
+    jobFind: 'வேலை தேடு',
+    tapToSwitch: 'மாற்ற தட்டவும்',
+    postNewJob: '+ புதிய வேலையைப் பதிவு செய்க',
+    closePostForm: '✕ படிவத்தை மூடு',
+    search: 'தேடு',
+    clear: 'அழி',
+    suggestions: 'பரிந்துரைகள்',
+    activeJobsSchedule: 'செயலில் உள்ள வேலைகள் & அட்டவணை',
+    availableJobs: 'கிடைக்கும் வேலைகள்',
+    activeJobs: 'செயலில் உள்ள வேலைகள்',
+    history: 'வரலாறு',
+    messages: 'செய்திகள்',
+    home: 'முகப்பு',
+    yourJobs: 'உங்கள் வேலைகள்',
+    connect: 'இணைக்கவும்',
+    you: 'நீங்கள்',
+    notifications: 'அறிவிப்புகள்',
+    close: 'மூடு',
+    changeLanguage: 'மொழியை மாற்று',
+    settings: 'அமைப்புகள்',
+    privacySecurity: 'தனியுரிமை & பாதுகாப்பு',
+    refer: 'பரிந்துரை',
+    aboutUs: 'எங்களைப் பற்றி',
+    logout: 'வெளியேறு',
+    registerWorkCard: 'பணி அட்டை பதிவு',
+    myRating: 'எனது மதிப்பீடு',
+  },
+  te: {
+    appName: 'కామ్ కనెక్ట్',
+    tagline: 'రోజువారీ పని • తక్షణ ఆర్డర్ • నమ్మకమైన నెట్‌వర్క్',
+    login: 'లాగిన్',
+    signup: 'సైన్ అప్',
+    phoneNumber: 'ఫోన్ నంబర్',
+    sendOtp: 'OTP పంపండి',
+    jobPost: 'జాబ్ పోస్ట్',
+    jobFind: 'జాబ్ వెతకండి',
+    tapToSwitch: 'మార్చడానికి నొక్కండి',
+    postNewJob: '+ కొత్త జాబ్ పోస్ట్ చేయండి',
+    closePostForm: '✕ ఫారమ్ మూసివేయండి',
+    search: 'వెతకండి',
+    clear: 'క్లియర్',
+    suggestions: 'సూచనలు',
+    activeJobsSchedule: 'యాక్టివ్ జాబ్స్ & షెడ్యూల్',
+    availableJobs: 'అందుబాటులో ఉన్న జాబ్స్',
+    activeJobs: 'యాక్టివ్ జాబ్స్',
+    history: 'చరిత్ర',
+    messages: 'సందేశాలు',
+    home: 'హోమ్',
+    yourJobs: 'మీ జాబ్స్',
+    connect: 'కనెక్ట్',
+    you: 'మీరు',
+    notifications: 'నోటిఫికేషన్లు',
+    close: 'మూసివేయండి',
+    changeLanguage: 'భాష మార్చండి',
+    settings: 'సెట్టింగ్స్',
+    privacySecurity: 'గోప్యత & భద్రత',
+    refer: 'రెఫర్ చేయండి',
+    aboutUs: 'మా గురించి',
+    logout: 'లాగ్ అవుట్',
+    registerWorkCard: 'వర్క్ కార్డ్ నమోదు',
+    myRating: 'నా రేటింగ్',
+  },
+  bn: {
+    appName: 'কাম কানেক্ট',
+    tagline: 'দৈনিক কাজ • দ্রুত অর্ডার • বিশ্বস্ত নেটওয়ার্ক',
+    login: 'লগ ইন',
+    signup: 'সাইন আপ',
+    phoneNumber: 'ফোন নম্বর',
+    sendOtp: 'OTP পাঠান',
+    jobPost: 'জব পোস্ট',
+    jobFind: 'জব খুঁজুন',
+    tapToSwitch: 'পরিবর্তন করতে ট্যাপ করুন',
+    postNewJob: '+ নতুন জব পোস্ট করুন',
+    closePostForm: '✕ ফর্ম বন্ধ করুন',
+    search: 'খুঁজুন',
+    clear: 'মুছুন',
+    suggestions: 'পরামর্শ',
+    activeJobsSchedule: 'সক্রিয় কাজ ও সময়সূচী',
+    availableJobs: 'উপলব্ধ জব',
+    activeJobs: 'সক্রিয় জব',
+    history: 'ইতিহাস',
+    messages: 'বার্তা',
+    home: 'হোম',
+    yourJobs: 'আপনার জব',
+    connect: 'কানেক্ট',
+    you: 'আপনি',
+    notifications: 'বিজ্ঞপ্তি',
+    close: 'বন্ধ করুন',
+    changeLanguage: 'ভাষা পরিবর্তন করুন',
+    settings: 'সেটিংস',
+    privacySecurity: 'গোপনীয়তা ও নিরাপত্তা',
+    refer: 'রেফার করুন',
+    aboutUs: 'আমাদের সম্পর্কে',
+    logout: 'লগ আউট',
+    registerWorkCard: 'ওয়ার্ক কার্ড নিবন্ধন',
+    myRating: 'আমার রেটিং',
+  },
+  pa: {
+    appName: 'ਕਾਮ ਕਨੈਕਟ',
+    tagline: 'ਰੋਜ਼ਾਨਾ ਕੰਮ • ਤੁਰੰਤ ਆਰਡਰ • ਭਰੋਸੇਮੰਦ ਨੈੱਟਵਰਕ',
+    login: 'ਲੌਗ ਇਨ',
+    signup: 'ਸਾਈਨ ਅੱਪ',
+    phoneNumber: 'ਫ਼ੋਨ ਨੰਬਰ',
+    sendOtp: 'OTP ਭੇਜੋ',
+    jobPost: 'ਜੌਬ ਪੋਸਟ',
+    jobFind: 'ਜੌਬ ਲੱਭੋ',
+    tapToSwitch: 'ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ',
+    postNewJob: '+ ਨਵੀਂ ਜੌਬ ਪੋਸਟ ਕਰੋ',
+    closePostForm: '✕ ਫਾਰਮ ਬੰਦ ਕਰੋ',
+    search: 'ਖੋਜੋ',
+    clear: 'ਸਾਫ਼ ਕਰੋ',
+    suggestions: 'ਸੁਝਾਅ',
+    activeJobsSchedule: 'ਸਰਗਰਮ ਕੰਮ ਅਤੇ ਸਮਾਂ-ਸਾਰਣੀ',
+    availableJobs: 'ਉਪਲਬਧ ਜੌਬਜ਼',
+    activeJobs: 'ਸਰਗਰਮ ਜੌਬਜ਼',
+    history: 'ਇਤਿਹਾਸ',
+    messages: 'ਸੁਨੇਹੇ',
+    home: 'ਹੋਮ',
+    yourJobs: 'ਤੁਹਾਡੀਆਂ ਜੌਬਜ਼',
+    connect: 'ਕਨੈਕਟ',
+    you: 'ਤੁਸੀਂ',
+    notifications: 'ਸੂਚਨਾਵਾਂ',
+    close: 'ਬੰਦ ਕਰੋ',
+    changeLanguage: 'ਭਾਸ਼ਾ ਬਦਲੋ',
+    settings: 'ਸੈਟਿੰਗਜ਼',
+    privacySecurity: 'ਗੋਪਨੀਯਤਾ ਅਤੇ ਸੁਰੱਖਿਆ',
+    refer: 'ਰੈਫ਼ਰ ਕਰੋ',
+    aboutUs: 'ਸਾਡੇ ਬਾਰੇ',
+    logout: 'ਲੌਗ ਆਊਟ',
+    registerWorkCard: 'ਵਰਕ ਕਾਰਡ ਰਜਿਸਟਰ ਕਰੋ',
+    myRating: 'ਮੇਰੀ ਰੇਟਿੰਗ',
+  },
+};
 
 type CountryDialOption = {
   code: string;
@@ -340,7 +637,13 @@ function haversineDistanceKm(
 }
 
 export default function KaamApp() {
-  // Auth & Onboarding State
+  const [appLanguage, setAppLanguage] = useState<AppLanguage>('en');
+  const [showLanguagePicker, setShowLanguagePicker] = useState(false);
+
+  const t = (key: string): string => {
+    return TRANSLATIONS[appLanguage]?.[key] || TRANSLATIONS.en[key] || key;
+  };
+
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -355,7 +658,6 @@ export default function KaamApp() {
   const [showRegisterWorkCard, setShowRegisterWorkCard] = useState(false);
   const [postSearchQuery, setPostSearchQuery] = useState('');
 
-  // Profile, Notifications & Modals
   const [profile, setProfile] = useState<any>(null);
   const [showPermissions, setShowPermissions] = useState(false);
   const [showProfileScreen, setShowProfileScreen] = useState(false);
@@ -374,7 +676,6 @@ export default function KaamApp() {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const qrInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Profile Form Fields
   const [fullName, setFullName] = useState('');
   const [profilePhone, setProfilePhone] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
@@ -384,15 +685,12 @@ export default function KaamApp() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [upiQrUrl, setUpiQrUrl] = useState('');
 
-  // Persistent Mode ('post' | 'find') & 4 Bottom Tabs
   const [activeMode, setActiveMode] = useState<AppMode>('post');
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>('home');
   const [modeBannerText, setModeBannerText] = useState('');
 
-  // User GPS Location for Distance Calculation
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
-  // Data Collections
   const [people, setPeople] = useState<any[]>([]);
   const [connections, setConnections] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
@@ -400,7 +698,6 @@ export default function KaamApp() {
   const [chatText, setChatText] = useState('');
   const [connectSearchQuery, setConnectSearchQuery] = useState('');
 
-  // Post Job Form & Hirer Jobs
   const [showPostForm, setShowPostForm] = useState(false);
   const [jobType, setJobType] = useState('Helper');
   const [customJobType, setCustomJobType] = useState('');
@@ -421,7 +718,6 @@ export default function KaamApp() {
   const [editJobPeople, setEditJobPeople] = useState('1');
   const [editJobDesc, setEditJobDesc] = useState('');
 
-  // Your Jobs Search & Sorting State
   const [yourJobsSearch, setYourJobsSearch] = useState('');
   const [yourJobsSort, setYourJobsSort] = useState<
     'date_wise' | 'completed_only' | 'cancelled_by_you' | 'auto_cancelled'
@@ -429,7 +725,6 @@ export default function KaamApp() {
   const [historySort, setHistorySort] = useState<'date' | 'completed' | 'cancelled'>('date');
   const [selectedHistoryItem, setSelectedHistoryItem] = useState<any | null>(null);
 
-  // Find Job: Sorting, Schedule & Available Jobs
   const [allJobs, setAllJobs] = useState<any[]>([]);
   const [findSortBy, setFindSortBy] = useState<
     'distance' | 'date' | 'pay_high' | 'pay_low'
@@ -439,7 +734,6 @@ export default function KaamApp() {
   const [selectedAppliedApp, setSelectedAppliedApp] = useState<any>(null);
   const [selectedAvailableJob, setSelectedAvailableJob] = useState<any | null>(null);
 
-  // Completion, Scanner & Rating Flow
   const [completingApp, setCompletingApp] = useState<any>(null);
   const [paymentChoice, setPaymentChoice] = useState<'cash' | 'online' | null>(null);
   const [hirerPendingPaymentApp, setHirerPendingPaymentApp] = useState<any>(null);
@@ -453,6 +747,10 @@ export default function KaamApp() {
     if (savedMode === 'post' || savedMode === 'find') {
       setActiveMode(savedMode);
     }
+    const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY) as AppLanguage | null;
+    if (savedLang && TRANSLATIONS[savedLang]) {
+      setAppLanguage(savedLang);
+    }
     try {
       const rawSeen = window.localStorage.getItem(SEEN_NOTIFS_STORAGE_KEY);
       if (rawSeen) {
@@ -463,6 +761,21 @@ export default function KaamApp() {
       // ignore storage errors
     }
   }, []);
+
+  const handleSelectLanguage = (nextLang: AppLanguage) => {
+    setAppLanguage(nextLang);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+    }
+    setShowLanguagePicker(false);
+    if (session?.user?.id) {
+      supabase
+        .from('profiles')
+        .update({ preferred_language: nextLang })
+        .eq('id', session.user.id)
+        .then(() => {});
+    }
+  };
 
   const markNotificationsSeen = (ids: string[]) => {
     if (ids.length === 0) return;
@@ -497,7 +810,7 @@ export default function KaamApp() {
       window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
     }
     setModeBannerText(
-      nextMode === 'post' ? 'Switched to Job Post' : 'Switched to Job Find'
+      nextMode === 'post' ? `Switched to ${t('jobPost')}` : `Switched to ${t('jobFind')}`
     );
     window.setTimeout(() => setModeBannerText(''), 1800);
   };
@@ -609,7 +922,6 @@ export default function KaamApp() {
     setNotifTimestamp(new Date().toLocaleString());
   }, [session, profile, myApplications, messages, allPlatformJobs]);
 
-  // NOTIFICATIONS: Incoming Messages + Job Accept/Reject/Negotiate + Seen Badge
   const notificationsList = useMemo<AppNotification[]>(() => {
     const items: AppNotification[] = [];
     const nowLabel = notifTimestamp;
@@ -631,7 +943,6 @@ export default function KaamApp() {
       });
     }
 
-    // 1. Incoming messages from other users
     if (userId) {
       messages
         .filter((m: any) => String(m.receiver_id) === String(userId))
@@ -648,7 +959,6 @@ export default function KaamApp() {
         });
     }
 
-    // 2. Job negotiation & status updates (accept / reject / scheduled / cancelled)
     allPlatformJobs.forEach((job: any) => {
       if (!userId) return;
       const isRelated =
@@ -758,7 +1068,6 @@ export default function KaamApp() {
     return people.filter((p) => workerIds.has(String(p.id)));
   }, [allPlatformApps, myPostedJobs, people, session]);
 
-  // AUTH HANDLERS WITH COUNTRY CODE, NORMALIZATION & DUPLICATE LOCK
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -778,7 +1087,7 @@ export default function KaamApp() {
       });
       if (error) {
         if (error.message.toLowerCase().includes('already')) {
-          return setAuthError('Yeh mobile number pehle se kisi aur account se register hai.');
+          return setAuthError('This mobile number is already registered with another account.');
         }
         return setAuthError(error.message);
       }
@@ -807,7 +1116,7 @@ export default function KaamApp() {
         email: email.trim() || null,
       });
       if (profErr?.code === '23505') {
-        setAuthError('Yeh mobile number pehle se kisi aur account se juda hai.');
+        setAuthError('This mobile number is already linked to another account.');
       }
     }
   };
@@ -849,7 +1158,7 @@ export default function KaamApp() {
     const { data, error } = await supabase.from('profiles').upsert(payload).select().single();
     if (error) {
       if (error.code === '23505') {
-        alert('Yeh mobile number pehle se kisi aur account se juda hai. Ek number se do IDs nahi ban sakti.');
+        alert('This mobile number is already linked to another account. Only one account is allowed per phone number.');
         return;
       }
 
@@ -864,7 +1173,7 @@ export default function KaamApp() {
       const fallbackRes = await supabase.from('profiles').upsert(basePayload).select().single();
       if (fallbackRes.error) {
         if (fallbackRes.error.code === '23505') {
-          alert('Yeh mobile number pehle se kisi aur account se juda hai. Ek number se do IDs nahi ban sakti.');
+          alert('This mobile number is already linked to another account. Only one account is allowed per phone number.');
           return;
         }
         alert(fallbackRes.error.message);
@@ -1113,7 +1422,44 @@ export default function KaamApp() {
   }, [myApplications]);
 
   const sortedAvailableJobs = useMemo(() => {
-    const withDistance = allJobs.map((job: any) => {
+    const userId = session?.user?.id;
+    const excludedJobIds = new Set<string>();
+    const excludedStatuses = new Set([
+      'scheduled',
+      'accepted',
+      'completed',
+      'completed_pending_payment',
+      'paid',
+      'cancelled',
+      'auto_cancelled',
+      'expired',
+    ]);
+
+    myApplications.forEach((app: any) => {
+      if (app?.job_id && excludedStatuses.has(String(app.status || '').toLowerCase())) {
+        excludedJobIds.add(String(app.job_id));
+      }
+    });
+
+    allPlatformApps.forEach((app: any) => {
+      const status = String(app?.status || '').toLowerCase();
+      if (app?.job_id && excludedStatuses.has(status)) {
+        const isMyApp = userId && String(app.worker_id) === String(userId);
+        const isFilled = ['scheduled', 'accepted', 'completed', 'completed_pending_payment', 'paid'].includes(status);
+        if (isMyApp || isFilled) {
+          excludedJobIds.add(String(app.job_id));
+        }
+      }
+    });
+
+    const filteredJobs = allJobs.filter((job: any) => {
+      const jobStatus = String(job?.status || '').toLowerCase();
+      if (excludedStatuses.has(jobStatus)) return false;
+      if (excludedJobIds.has(String(job.id))) return false;
+      return true;
+    });
+
+    const withDistance = filteredJobs.map((job: any) => {
       let computedDist = Number(job.distance_km || 2.5);
       if (
         userCoords &&
@@ -1152,18 +1498,29 @@ export default function KaamApp() {
       );
     }
     return withDistance;
-  }, [allJobs, findSortBy, userCoords]);
+  }, [allJobs, allPlatformApps, myApplications, findSortBy, userCoords, session]);
 
   const handleApplyJob = async (jobId: string) => {
     if (!session?.user) return;
+    const targetJob = allJobs.find((j: any) => String(j.id) === String(jobId)) || selectedAvailableJob;
     const { error } = await supabase.from('applications').insert({
       job_id: jobId,
       worker_id: session.user.id,
       status: 'scheduled',
     });
     if (error) return alert('Already applied or unable to apply.');
+
+    const optimisticApp = {
+      id: `temp-${Date.now()}`,
+      job_id: jobId,
+      worker_id: session.user.id,
+      status: 'scheduled',
+      jobs: targetJob || null,
+    };
+    setMyApplications((prev) => [...prev, optimisticApp]);
+    setAllPlatformApps((prev) => [...prev, optimisticApp]);
     setSelectedAvailableJob(null);
-    alert('Job added to your Active Jobs & Schedule!');
+    alert('Job accepted! Moved to Active Jobs & Schedule.');
     loadEverything(session.user.id);
   };
 
@@ -1182,6 +1539,22 @@ export default function KaamApp() {
         payment_method: paymentChoice,
       })
       .eq('id', completingApp.id);
+
+    setMyApplications((prev) =>
+      prev.map((a: any) =>
+        String(a.id) === String(completingApp.id)
+          ? { ...a, status: 'completed_pending_payment', payment_method: paymentChoice }
+          : a
+      )
+    );
+    setAllPlatformApps((prev) =>
+      prev.map((a: any) =>
+        String(a.id) === String(completingApp.id)
+          ? { ...a, status: 'completed_pending_payment', payment_method: paymentChoice }
+          : a
+      )
+    );
+
     setCompletingApp(null);
     setPaymentChoice(null);
     setSelectedAppliedApp(null);
@@ -1206,6 +1579,48 @@ export default function KaamApp() {
     setShowProfileScreen(true);
   };
 
+  const renderLanguageModal = () => {
+    if (!showLanguagePicker) return null;
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="font-black text-base">{t('changeLanguage')}</h3>
+            <button
+              type="button"
+              onClick={() => setShowLanguagePicker(false)}
+              className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+            >
+              {t('close')}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            {SUPPORTED_LANGUAGES.map((lang) => {
+              const active = appLanguage === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => handleSelectLanguage(lang.code)}
+                  className={`p-3 rounded-2xl text-left border transition ${
+                    active
+                      ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 border-blue-600 dark:border-sky-400 font-extrabold'
+                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-blue-500'
+                  }`}
+                >
+                  <p className="text-sm font-extrabold">{lang.native}</p>
+                  <p className={`text-[11px] ${active ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'}`}>
+                    {lang.label}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white text-blue-600 dark:bg-slate-950 dark:text-sky-400 font-extrabold text-2xl">
@@ -1214,19 +1629,27 @@ export default function KaamApp() {
     );
   }
 
-  // 1. LOGIN / SIGN UP SCREEN
   if (!session) {
     return (
       <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50 flex flex-col justify-center px-5 py-10">
         <div className="max-w-md w-full mx-auto bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-3xl p-7 shadow-2xl">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shrink-0">
-              <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover rounded-2xl" />
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shrink-0">
+                <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover rounded-2xl" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-black tracking-tight">{t('appName')}</h1>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{t('tagline')}</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-black tracking-tight">Kaam Connect</h1>
-              <p className="text-xs text-slate-600 dark:text-slate-400">Daily Work • Instant Orders • Trusted Network</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowLanguagePicker(true)}
+              className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-extrabold shrink-0"
+            >
+              {SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.native || 'English'}
+            </button>
           </div>
 
           <div className="grid grid-cols-2 gap-2 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-2xl my-6">
@@ -1241,7 +1664,7 @@ export default function KaamApp() {
                 authMode === 'login' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Log In
+              {t('login')}
             </button>
             <button
               type="button"
@@ -1254,14 +1677,16 @@ export default function KaamApp() {
                 authMode === 'signup' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Sign Up
+              {t('signup')}
             </button>
           </div>
 
           {!otpSent ? (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Phone Number</label>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">
+                  {t('phoneNumber')}
+                </label>
                 <div className="flex gap-2">
                   <select
                     value={countryCode}
@@ -1319,7 +1744,7 @@ export default function KaamApp() {
                 type="submit"
                 className="w-full py-3.5 rounded-2xl bg-blue-600 dark:bg-sky-500 hover:bg-blue-700 dark:hover:bg-sky-400 text-white dark:text-slate-950 font-extrabold text-sm"
               >
-                Send OTP
+                {t('sendOtp')}
               </button>
             </form>
           ) : (
@@ -1355,6 +1780,7 @@ export default function KaamApp() {
             </form>
           )}
         </div>
+        {renderLanguageModal()}
       </div>
     );
   }
@@ -1365,7 +1791,6 @@ export default function KaamApp() {
     ? new Date(profile.created_at).toLocaleString('en-US', { month: 'long', year: 'numeric' })
     : 'November 2026';
 
-  // 2. PROFILE / "YOU" SCREEN
   if (showProfileScreen) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-5">
@@ -1529,16 +1954,16 @@ export default function KaamApp() {
                     </span>
                   )}
                 </button>
-                <span className="text-lg font-black">You</span>
+                <span className="text-lg font-black">{t('you')}</span>
               </div>
 
               <button
                 type="button"
-                onClick={() => setActiveMenuModal('settings')}
+                onClick={() => setShowLanguagePicker(true)}
                 className="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 border border-amber-400/60 text-xs font-extrabold flex items-center gap-1.5"
               >
                 <span>अ/A</span>
-                <span>Change Language</span>
+                <span>{t('changeLanguage')}</span>
               </button>
 
               {showPhotoMenu && (
@@ -1606,7 +2031,7 @@ export default function KaamApp() {
               >
                 <div className="flex items-center gap-3.5">
                   <span className="text-amber-400 text-lg leading-none">★</span>
-                  <span className="font-extrabold text-sm">{currentRating} My Rating</span>
+                  <span className="font-extrabold text-sm">{currentRating} {t('myRating')}</span>
                 </div>
                 <span className="text-slate-400 font-bold text-base">&gt;</span>
               </button>
@@ -1618,7 +2043,7 @@ export default function KaamApp() {
                 onClick={() => setShowRegisterWorkCard(true)}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🪪 Register Work Card</span>
+                <span>🪪 {t('registerWorkCard')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -1627,7 +2052,7 @@ export default function KaamApp() {
                 onClick={() => setActiveMenuModal('settings')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>⚙️ Settings</span>
+                <span>⚙️ {t('settings')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -1636,7 +2061,7 @@ export default function KaamApp() {
                 onClick={() => setActiveMenuModal('privacy')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🔒 Privacy & Security</span>
+                <span>🔒 {t('privacySecurity')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -1645,7 +2070,7 @@ export default function KaamApp() {
                 onClick={() => setActiveMenuModal('refer')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🎁 Refer</span>
+                <span>🎁 {t('refer')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -1654,7 +2079,7 @@ export default function KaamApp() {
                 onClick={() => setActiveMenuModal('about')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>ℹ️ About Us</span>
+                <span>ℹ️ {t('aboutUs')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -1666,7 +2091,7 @@ export default function KaamApp() {
                 }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
               >
-                <span>🚪 Log Out</span>
+                <span>🚪 {t('logout')}</span>
                 <span>&gt;</span>
               </button>
             </div>
@@ -1676,7 +2101,7 @@ export default function KaamApp() {
               onClick={() => setShowProfileScreen(false)}
               className="w-full py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold"
             >
-              ← Back to Home
+              ← Back to {t('home')}
             </button>
           </div>
         ) : profileSubView === 'rating' ? (
@@ -1689,7 +2114,7 @@ export default function KaamApp() {
               >
                 ← Back
               </button>
-              <h3 className="font-black text-base">My Rating</h3>
+              <h3 className="font-black text-base">{t('myRating')}</h3>
               <span className="w-10" />
             </div>
 
@@ -1973,13 +2398,13 @@ export default function KaamApp() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
             <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-black text-base">Register Work Card</h3>
+                <h3 className="font-black text-base">{t('registerWorkCard')}</h3>
                 <button
                   type="button"
                   onClick={() => setShowRegisterWorkCard(false)}
                   className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
                 >
-                  Close
+                  {t('close')}
                 </button>
               </div>
               <RegisterProviderForm
@@ -1992,17 +2417,20 @@ export default function KaamApp() {
           </div>
         )}
 
+        {/* 1. MenuModal inside Profile Screen */}
         <MenuModal
           activeModal={activeMenuModal}
           onClose={() => setActiveMenuModal(null)}
           profile={profile}
           onUpdateProfile={handleUpdateProfileField}
+          activeLanguage={appLanguage}
+          onChangeLanguage={handleSelectLanguage}
         />
+        {renderLanguageModal()}
       </div>
     );
   }
 
-  // 3. MAIN APPLICATION SHELL
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white pb-24">
       {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
@@ -2020,7 +2448,7 @@ export default function KaamApp() {
                 <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover" />
               </div>
               <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                {activeMode === 'post' ? 'Job Post' : 'Job Find'} • Tap to Switch
+                {activeMode === 'post' ? t('jobPost') : t('jobFind')} • {t('tapToSwitch')}
               </span>
             </button>
           </div>
@@ -2070,13 +2498,13 @@ export default function KaamApp() {
               onClick={() => setShowPostForm((prev) => !prev)}
               className="w-full py-4 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm shadow-md"
             >
-              {showPostForm ? '✕ Close Post New Job Form' : '+ Post New Job'}
+              {showPostForm ? t('closePostForm') : t('postNewJob')}
             </button>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="post-search-input" className="text-xs font-extrabold">
-                  Search
+                  {t('search')}
                 </label>
                 {postSearchQuery && (
                   <button
@@ -2084,7 +2512,7 @@ export default function KaamApp() {
                     onClick={() => setPostSearchQuery('')}
                     className="text-[11px] font-bold text-blue-600 dark:text-sky-400 hover:underline"
                   >
-                    Clear
+                    {t('clear')}
                   </button>
                 )}
               </div>
@@ -2093,7 +2521,7 @@ export default function KaamApp() {
                 type="text"
                 value={postSearchQuery}
                 onChange={(e) => setPostSearchQuery(e.target.value)}
-                placeholder="Search..."
+                placeholder={`${t('search')}...`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-blue-600 dark:focus:border-sky-400"
               />
 
@@ -2243,7 +2671,7 @@ export default function KaamApp() {
             )}
 
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <h3 className="text-sm font-extrabold">Suggestions</h3>
+              <h3 className="text-sm font-extrabold">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   People who complete your jobs will appear here as suggestions to connect.
@@ -2268,7 +2696,7 @@ export default function KaamApp() {
                           onClick={() => handleConnect(person.id)}
                           className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
                         >
-                          + Connect
+                          + {t('connect')}
                         </button>
                       )}
                     </div>
@@ -2301,7 +2729,7 @@ export default function KaamApp() {
                 onClick={() => setShowWorkerScheduled((prev) => !prev)}
                 className="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black flex items-center justify-between"
               >
-                <span>Active Jobs & Schedule ({scheduledWorkerApps.length})</span>
+                <span>{t('activeJobsSchedule')} ({scheduledWorkerApps.length})</span>
                 <span>{showWorkerScheduled ? 'Close ▲' : 'Open ▼'}</span>
               </button>
 
@@ -2335,7 +2763,7 @@ export default function KaamApp() {
 
             <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
               <div>
-                <h2 className="text-base font-black">Available Jobs</h2>
+                <h2 className="text-base font-black">{t('availableJobs')}</h2>
                 <div className="flex justify-end mt-1.5">
                   <label className="inline-flex items-center gap-1.5 text-xs font-extrabold">
                     <span>Sort:</span>
@@ -2418,7 +2846,7 @@ export default function KaamApp() {
             </div>
 
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <h3 className="text-sm font-black">Active Jobs</h3>
+              <h3 className="text-sm font-black">{t('activeJobs')}</h3>
               {yourJobsSplit.activeJobs.length === 0 ? (
                 <p className="text-xs text-slate-500 py-3">No matching active jobs.</p>
               ) : (
@@ -2452,7 +2880,7 @@ export default function KaamApp() {
 
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-black">History</h3>
+                <h3 className="text-sm font-black">{t('history')}</h3>
                 <select
                   value={historySort}
                   onChange={(e) => setHistorySort(e.target.value as any)}
@@ -2565,7 +2993,7 @@ export default function KaamApp() {
                                 onClick={() => handleConnect(person.id)}
                                 className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
                               >
-                                + Connect
+                                + {t('connect')}
                               </button>
                             )}
                           </div>
@@ -2626,7 +3054,7 @@ export default function KaamApp() {
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <h3 className="text-sm font-black">Suggestions</h3>
+              <h3 className="text-sm font-black">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500">
                   People who complete your jobs will appear here to connect.
@@ -2651,7 +3079,7 @@ export default function KaamApp() {
                           onClick={() => handleConnect(person.id)}
                           className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
                         >
-                          + Connect
+                          + {t('connect')}
                         </button>
                       )}
                     </div>
@@ -2678,7 +3106,7 @@ export default function KaamApp() {
             }`}
           >
             <span>🏠</span>
-            <span>Home</span>
+            <span>{t('home')}</span>
           </button>
 
           <button
@@ -2691,7 +3119,7 @@ export default function KaamApp() {
             }`}
           >
             <span>📋</span>
-            <span>Your Jobs</span>
+            <span>{t('yourJobs')}</span>
           </button>
 
           <button
@@ -2704,7 +3132,7 @@ export default function KaamApp() {
             }`}
           >
             <span>💬</span>
-            <span>Connect</span>
+            <span>{t('connect')}</span>
           </button>
 
           <button
@@ -2713,7 +3141,7 @@ export default function KaamApp() {
             className="py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
           >
             <span>👤</span>
-            <span>You</span>
+            <span>{t('you')}</span>
           </button>
         </div>
       </nav>
@@ -2722,7 +3150,7 @@ export default function KaamApp() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="font-black text-base">Notifications</h3>
+              <h3 className="font-black text-base">{t('notifications')}</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -2732,7 +3160,7 @@ export default function KaamApp() {
                 }}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
-                Close
+                {t('close')}
               </button>
             </div>
 
@@ -2877,9 +3305,9 @@ export default function KaamApp() {
               <button
                 type="button"
                 onClick={() => setSelectedPostedJob(null)}
-                className="px-3 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
-                Close
+                {t('close')}
               </button>
             </div>
           </form>
@@ -2896,7 +3324,7 @@ export default function KaamApp() {
                 onClick={() => setSelectedHistoryItem(null)}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
-                Close
+                {t('close')}
               </button>
             </div>
 
@@ -2924,7 +3352,7 @@ export default function KaamApp() {
                 onClick={() => setSelectedAvailableJob(null)}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
-                Close
+                {t('close')}
               </button>
             </div>
 
@@ -2996,7 +3424,7 @@ export default function KaamApp() {
                 onClick={() => setSelectedAppliedApp(null)}
                 className="px-3 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
-                Close
+                {t('close')}
               </button>
             </div>
           </div>
@@ -3116,7 +3544,7 @@ export default function KaamApp() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-3xl max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-sky-500/20 rounded-3xl p-5 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center">
-              <h3 className="font-black text-base">Messages</h3>
+              <h3 className="font-black text-base">{t('messages')}</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -3125,7 +3553,7 @@ export default function KaamApp() {
                 }}
                 className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800"
               >
-                Close
+                {t('close')}
               </button>
             </div>
 
@@ -3270,12 +3698,16 @@ export default function KaamApp() {
         </div>
       )}
 
+      {/* 2. MenuModal at the bottom of Main Screen */}
       <MenuModal
         activeModal={activeMenuModal}
         onClose={() => setActiveMenuModal(null)}
         profile={profile}
         onUpdateProfile={handleUpdateProfileField}
+        activeLanguage={appLanguage}
+        onChangeLanguage={handleSelectLanguage}
       />
+      {renderLanguageModal()}
     </div>
   );
 }

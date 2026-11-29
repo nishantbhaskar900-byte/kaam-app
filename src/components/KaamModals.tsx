@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { INDIAN_CONSTITUTION_LANGUAGES, supabase } from '@/lib/supabase';
+import type { AppLanguage } from '@/app/page';
 
 interface PermissionsModalProps {
   onComplete: () => void;
@@ -43,10 +44,26 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
 
         <div className="space-y-3">
           {[
-            { key: 'location', title: 'Precise Location', desc: 'Sort nearby daily jobs by distance & show arrival' },
-            { key: 'notifications', title: 'Push Notifications', desc: 'Instant alerts for new jobs, messages & payments' },
-            { key: 'camera', title: 'Camera & Photos', desc: 'Upload profile photo, stories & payment QR scanner' },
-            { key: 'contacts', title: 'Contacts Access', desc: 'Connect with coworkers & refer friends easily' },
+            {
+              key: 'location',
+              title: 'Precise Location',
+              desc: 'Sort nearby daily jobs by distance & show arrival',
+            },
+            {
+              key: 'notifications',
+              title: 'Push Notifications',
+              desc: 'Instant alerts for new jobs, messages & payments',
+            },
+            {
+              key: 'camera',
+              title: 'Camera & Photos',
+              desc: 'Upload profile photo, stories & payment QR scanner',
+            },
+            {
+              key: 'contacts',
+              title: 'Contacts Access',
+              desc: 'Connect with coworkers & refer friends easily',
+            },
           ].map((item) => (
             <label
               key={item.key}
@@ -69,6 +86,7 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
         </div>
 
         <button
+          type="button"
           onClick={handleContinue}
           className="mt-6 w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow-lg"
         >
@@ -84,13 +102,36 @@ interface MenuModalProps {
   onClose: () => void;
   profile: any;
   onUpdateProfile: (updates: any) => Promise<void>;
+  activeLanguage?: AppLanguage;
+  onChangeLanguage?: (lang: AppLanguage) => void;
 }
 
-export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: MenuModalProps) {
+function mapLanguageNameToCode(langValue?: string): AppLanguage {
+  const raw = (langValue || '').toLowerCase();
+  if (raw === 'hi' || raw.includes('hindi')) return 'hi';
+  if (raw === 'gu' || raw.includes('gujarati')) return 'gu';
+  if (raw === 'mr' || raw.includes('marathi')) return 'mr';
+  if (raw === 'ta' || raw.includes('tamil')) return 'ta';
+  if (raw === 'te' || raw.includes('telugu')) return 'te';
+  if (raw === 'bn' || raw.includes('bengali')) return 'bn';
+  if (raw === 'pa' || raw.includes('punjabi')) return 'pa';
+  return 'en';
+}
+
+export function MenuModal({
+  activeModal,
+  onClose,
+  profile,
+  onUpdateProfile,
+  activeLanguage,
+  onChangeLanguage,
+}: MenuModalProps) {
   const [copied, setCopied] = useState(false);
   const [deviceMsg, setDeviceMsg] = useState('');
 
   if (!activeModal) return null;
+
+  const currentLangCode: AppLanguage = activeLanguage || mapLanguageNameToCode(profile?.language);
 
   const inviteLink =
     typeof window !== 'undefined'
@@ -108,14 +149,37 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
     setDeviceMsg('Signed out from all other devices.');
   };
 
+  const handleLanguageSelection = async (selectedLabel: string) => {
+    const mappedCode = mapLanguageNameToCode(selectedLabel);
+    onChangeLanguage?.(mappedCode);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('kaam_app_language_v1', mappedCode);
+    }
+    try {
+      await onUpdateProfile({ language: selectedLabel });
+    } catch {
+      // keep UI language updated even if profile column differs
+    }
+  };
+
+  const languageOptions: string[] =
+    Array.isArray(INDIAN_CONSTITUTION_LANGUAGES) && INDIAN_CONSTITUTION_LANGUAGES.length > 0
+      ? INDIAN_CONSTITUTION_LANGUAGES
+      : ['English', 'Hindi', 'Gujarati', 'Marathi', 'Tamil', 'Telugu', 'Bengali', 'Punjabi'];
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800 max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-extrabold text-slate-900 dark:text-white capitalize">
-            {activeModal === 'privacy' ? 'Privacy & Security' : activeModal === 'about' ? 'About NeedHub' : activeModal}
+            {activeModal === 'privacy'
+              ? 'Privacy & Security'
+              : activeModal === 'about'
+              ? 'About NeedHub'
+              : activeModal}
           </h3>
           <button
+            type="button"
             onClick={onClose}
             className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
           >
@@ -128,14 +192,17 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
             <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
               <div>
                 <p className="font-bold text-sm text-slate-900 dark:text-white">Night Mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Switch between Light and Dark theme</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Switch between Light and Dark theme
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => {const nextDarkMode = !profile?.dark_mode;
+                onClick={() => {
+                  const nextDarkMode = !profile?.dark_mode;
                   onUpdateProfile({ dark_mode: nextDarkMode });
                   document.documentElement.classList.toggle('dark', nextDarkMode);
-                 }}
+                }}
                 className={`w-14 h-8 rounded-full p-1 transition ${
                   profile?.dark_mode ? 'bg-amber-500' : 'bg-slate-300'
                 }`}
@@ -150,14 +217,14 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
 
             <div>
               <label className="block font-bold text-sm text-slate-900 dark:text-white mb-2">
-                App Language (Indian Constitution Schedule VIII)
+                App Language
               </label>
               <select
-                value={profile?.language || 'English'}
-                onChange={(e) => onUpdateProfile({ language: e.target.value })}
+                value={profile?.language || currentLangCode}
+                onChange={(e) => handleLanguageSelection(e.target.value)}
                 className="w-full p-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium"
               >
-                {INDIAN_CONSTITUTION_LANGUAGES.map((lang) => (
+                {languageOptions.map((lang) => (
                   <option key={lang} value={lang}>
                     {lang}
                   </option>
@@ -172,7 +239,9 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
             <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
               <div>
                 <p className="font-bold text-sm text-slate-900 dark:text-white">Receive Messages</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Allow connected people to message you</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Allow connected people to message you
+                </p>
               </div>
               <input
                 type="checkbox"
@@ -191,6 +260,7 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
                 </p>
               </div>
               <button
+                type="button"
                 onClick={handleLogoutOthers}
                 className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
               >
@@ -203,7 +273,9 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
 
         {activeModal === 'about' && (
           <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <p className="font-extrabold text-base text-slate-900 dark:text-white">NeedHub — Daily Work & Network</p>
+            <p className="font-extrabold text-base text-slate-900 dark:text-white">
+              NeedHub — Daily Work & Network
+            </p>
             <p>
               NeedHub combines professional work networking with instant daily gig hiring, real-time job scheduling, and direct worker-to-hirer payments across iOS and Android.
             </p>
@@ -221,6 +293,7 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
             </div>
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={handleCopyInvite}
                 className="flex-1 py-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
               >
@@ -228,6 +301,7 @@ export function MenuModal({ activeModal, onClose, profile, onUpdateProfile }: Me
               </button>
               {typeof navigator !== 'undefined' && 'share' in navigator && (
                 <button
+                  type="button"
                   onClick={() =>
                     navigator.share({
                       title: 'Join me on Needhub',
