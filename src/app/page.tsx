@@ -6,6 +6,7 @@ import { MenuModal, PermissionsModal } from '@/components/KaamModals';
 import RegisterProviderForm from '@/components/RegisterProviderform';
 import ProviderSuggestions from '@/components/ProviderSuggestions';
 import WorkerJobRequestsPanel from '@/components/WorkerJobRequestsPanel';
+import FirstTimeOnboarding, { type SeekerJobCard } from '@/components/FirstTimeOnboarding';
 
 const JOB_TYPES = [
   'Helper',
@@ -784,6 +785,26 @@ export default function KaamApp() {
   const [emergencyContact, setEmergencyContact] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [upiQrUrl, setUpiQrUrl] = useState('');
+
+  const ONBOARDING_DONE_KEY = 'needhub_onboarding_done_v1';
+const SEEKER_CARD_KEY = 'needhub_seeker_job_card_v1';
+
+const [showOnboarding, setShowOnboarding] = useState(false);
+const [openSeekerCardDirectly, setOpenSeekerCardDirectly] = useState(false);
+const [seekerJobCard, setSeekerJobCard] = useState<SeekerJobCard | null>(null);
+
+useEffect(() => {
+  if (typeof window === 'undefined') return;
+  try {
+    const savedCard = window.localStorage.getItem(SEEKER_CARD_KEY);
+    if (savedCard) setSeekerJobCard(JSON.parse(savedCard));
+
+    const done = window.localStorage.getItem(ONBOARDING_DONE_KEY);
+    if (!done) setShowOnboarding(true);
+  } catch {
+    // ignore storage error
+  }
+}, []);
 
   const [activeMode, setActiveMode] = useState<AppMode>('post');
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>('home');
@@ -4181,6 +4202,81 @@ export default function KaamApp() {
         onChangeLanguage={handleSelectLanguage}
       />
       {renderLanguageModal()}
+            <FirstTimeOnboarding
+        isOpen={showOnboarding}
+        userId={session?.user?.id}
+        initialName={fullName || profile?.full_name || ''}
+        initialPhone={profilePhone || phone || profile?.phone || ''}
+        initialEmail={profileEmail || email || session?.user?.email || ''}
+        initialSeekerCard={seekerJobCard}
+        startAtSeekerCard={openSeekerCardDirectly}
+        onClose={() => {
+          setShowOnboarding(false);
+          setOpenSeekerCardDirectly(false);
+        }}
+        onCompleteHirer={({ full_name, phone: savedPhone }) => {
+          setFullName(full_name);
+          setProfilePhone(savedPhone);
+          setProfile((prev: any) => ({
+            ...(prev || {}),
+            full_name,
+            phone: savedPhone,
+            role: 'hirer',
+          }));
+          setActiveMode('post');
+          setShowOnboarding(false);
+          setOpenSeekerCardDirectly(false);
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+          }
+        }}
+        onCompleteSeeker={({ full_name, phone: savedPhone }, cardData) => {
+          setFullName(full_name);
+          setProfilePhone(savedPhone);
+          setProfile((prev: any) => ({
+            ...(prev || {}),
+            full_name,
+            phone: savedPhone,
+            role: 'seeker',
+            primary_skill: cardData.primaryRole,
+          }));
+          setSeekerJobCard(cardData);
+          setActiveMode('find');
+          setShowOnboarding(false);
+          setOpenSeekerCardDirectly(false);
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(SEEKER_CARD_KEY, JSON.stringify(cardData));
+            window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+          }
+        }}
+      />
+
     </div>
   );
 }
+const ensureProfileCompleteBeforePost = (params: {
+  fullName?: string | null;
+  profileFullName?: string | null;
+  profilePhone?: string | null;
+  phone?: string | null;
+  profileObjPhone?: string | null;
+  setOpenSeekerCardDirectly: (val: boolean) => void;
+  setShowOnboarding: (val: boolean) => void;
+}) => {
+  const hasName = Boolean(
+    (params.fullName && params.fullName.trim().length > 0) ||
+      (params.profileFullName && String(params.profileFullName).trim().length > 0)
+  );
+  const hasPhone = Boolean(
+    (params.profilePhone && params.profilePhone.trim().length > 0) ||
+      (params.phone && params.phone.trim().length > 0) ||
+      (params.profileObjPhone && String(params.profileObjPhone).trim().length > 0)
+  );
+
+  if (!hasName || !hasPhone) {
+    params.setOpenSeekerCardDirectly(false);
+    params.setShowOnboarding(true);
+    return false;
+  }
+  return true;
+};
