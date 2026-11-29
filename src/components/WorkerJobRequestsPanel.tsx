@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { AppLanguage } from '@/app/page';
+import { buildGoogleMapsDirectionsUrl, type AppLanguage } from '@/app/page';
 
 const THIRTY_MIN_MS = 30 * 60 * 1000;
 
@@ -26,6 +26,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'People Needed:',
     description: 'Description:',
     noDescription: 'No description',
+    openInMaps: 'Open in Maps (Directions)',
     callSender: 'Call Sender',
     messageSender: 'Message Sender',
     chooseNegotiate: 'Choose What to Negotiate:',
@@ -61,6 +62,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'ज़रूरी लोग:',
     description: 'विवरण:',
     noDescription: 'कोई विवरण नहीं',
+    openInMaps: 'मैप्स में दिशा देखें (Directions)',
     callSender: 'कॉल करें',
     messageSender: 'मैसेज भेजें',
     chooseNegotiate: 'क्या नेगोशिएट करना है चुनें:',
@@ -96,6 +98,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'જરૂરી લોકો:',
     description: 'વિગત:',
     noDescription: 'કોઈ વિગત નથી',
+    openInMaps: 'મેપ્સમાં દિશા જુઓ (Directions)',
     callSender: 'કૉલ કરો',
     messageSender: 'મેસેજ મોકલો',
     chooseNegotiate: 'શું નેગોશિએટ કરવું છે તે પસંદ કરો:',
@@ -131,6 +134,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'आवश्यक माणसे:',
     description: 'तपशील:',
     noDescription: 'तपशील उपलब्ध नाही',
+    openInMaps: 'मॅप्समध्ये दिशा पहा (Directions)',
     callSender: 'कॉल करा',
     messageSender: 'मेसेज पाठवा',
     chooseNegotiate: 'काय बदलायचे आहे ते निवडा:',
@@ -166,6 +170,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'தேவையான நபர்கள்:',
     description: 'விவரம்:',
     noDescription: 'விவரம் இல்லை',
+    openInMaps: 'மேப்ஸில் வழி காண்க (Directions)',
     callSender: 'அழைக்கவும்',
     messageSender: 'செய்தி அனுப்பு',
     chooseNegotiate: 'எதை மாற்ற வேண்டும் எனத் தேர்ந்தெடுக்கவும்:',
@@ -201,6 +206,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'కావలసిన వ్యక్తులు:',
     description: 'వివరాలు:',
     noDescription: 'వివరాలు లేవు',
+    openInMaps: 'మ్యాప్స్‌లో దిశ చూడండి (Directions)',
     callSender: 'కాల్ చేయండి',
     messageSender: 'మెసేజ్ పంపండి',
     chooseNegotiate: 'ఏమి మార్చాలో ఎంచుకోండి:',
@@ -236,6 +242,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'প্রয়োজনীয় লোক:',
     description: 'বিবরণ:',
     noDescription: 'কোনো বিবরণ নেই',
+    openInMaps: 'ম্যাপে দিকনির্দেশ দেখুন (Directions)',
     callSender: 'কল করুন',
     messageSender: 'মেসেজ পাঠান',
     chooseNegotiate: 'কী পরিবর্তন করতে চান তা বেছে নিন:',
@@ -271,6 +278,7 @@ const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
     peopleNeeded: 'ਲੋੜੀਂਦੇ ਲੋਕ:',
     description: 'ਵੇਰਵਾ:',
     noDescription: 'ਕੋਈ ਵੇਰਵਾ ਨਹੀਂ',
+    openInMaps: 'ਮੈਪਸ ਵਿੱਚ ਦਿਸ਼ਾ ਦੇਖੋ (Directions)',
     callSender: 'ਕਾਲ ਕਰੋ',
     messageSender: 'ਮੈਸੇਜ ਭੇਜੋ',
     chooseNegotiate: 'ਕੀ ਬਦਲਣਾ ਹੈ ਚੁਣੋ:',
@@ -294,7 +302,10 @@ type WorkerJobRequestsPanelProps = {
   refreshKey?: number;
   lang?: AppLanguage;
   onUpdated?: () => void;
-  onOpenChat?: (targetUser: { id: string; full_name?: string; phone?: string }, prefillText?: string) => void;
+  onOpenChat?: (
+    targetUser: { id: string; full_name?: string; phone?: string },
+    prefillText?: string
+  ) => void;
 };
 
 type NegotiateOption = 'people' | 'pay' | 'datetime' | null;
@@ -306,9 +317,7 @@ export default function WorkerJobRequestsPanel({
   onUpdated,
   onOpenChat,
 }: WorkerJobRequestsPanelProps) {
-  const tr = (key: string): string => {
-    return PANEL_TEXT[lang]?.[key] || PANEL_TEXT.en[key] || key;
-  };
+  const tr = (key: string): string => PANEL_TEXT[lang]?.[key] || PANEL_TEXT.en[key] || key;
 
   const [requests, setRequests] = useState<any[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, { full_name: string; phone?: string }>>({});
@@ -325,9 +334,7 @@ export default function WorkerJobRequestsPanel({
   const [sendingNegotiation, setSendingNegotiation] = useState(false);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -517,23 +524,19 @@ export default function WorkerJobRequestsPanel({
   if (loading && requests.length === 0) return null;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-white">
-      <div className="flex items-center justify-between">
-        <div>
+    <section className="space-y-3 rounded-3xl bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-slate-100 border border-slate-200/70 dark:border-slate-800 shadow-2xs">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-base font-black">{tr('requests')}</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {tr('subtitle')}
-          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{tr('subtitle')}</p>
         </div>
-        <span className="rounded-full bg-blue-50 dark:bg-sky-950/60 text-blue-700 dark:text-sky-300 px-2.5 py-1 text-[11px] font-extrabold">
+        <span className="rounded-full bg-[#F2F5F9] dark:bg-slate-800 text-blue-700 dark:text-sky-300 px-3 py-1 text-[11px] font-extrabold whitespace-nowrap shrink-0">
           {requests.length} {tr('active')}
         </span>
       </div>
 
       {requests.length === 0 ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
-          {tr('empty')}
-        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 py-3">{tr('empty')}</p>
       ) : (
         <div className="space-y-2.5">
           {requests.map((req) => {
@@ -546,17 +549,14 @@ export default function WorkerJobRequestsPanel({
             return (
               <div
                 key={req.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5 space-y-2.5"
+                className="rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 p-3.5 space-y-2.5"
               >
-                <div
-                  onClick={() => openRequestDetail(req)}
-                  className="cursor-pointer space-y-1"
-                >
+                <div onClick={() => openRequestDetail(req)} className="cursor-pointer space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    <p className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
                       {sender.full_name} • {req.job_type}
                     </p>
-                    <span className="rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[11px] font-black tabular-nums">
+                    <span className="rounded-lg bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-black tabular-nums whitespace-nowrap shrink-0">
                       ⏱ {formatCountdown(remMs)}
                     </span>
                   </div>
@@ -569,13 +569,13 @@ export default function WorkerJobRequestsPanel({
                     <span className="text-slate-500 dark:text-slate-400">
                       📅 {req.work_date || 'Date TBD'} • {req.work_time || ''}
                     </span>
-                    <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+                    <span className="font-extrabold text-emerald-600">
                       ₹{req.pay_per_person || 0}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-800/80">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => handleAction(req, 'accepted')}
@@ -598,14 +598,14 @@ export default function WorkerJobRequestsPanel({
       )}
 
       {selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 text-slate-900 dark:text-white shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-black">{selectedRequest.job_type}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {tr('timeLeft')}{' '}
-                  <strong className="text-amber-600 dark:text-amber-400 tabular-nums">
+                  <strong className="text-amber-600 tabular-nums">
                     {formatCountdown(getRemainingMs(selectedRequest))}
                   </strong>
                 </p>
@@ -616,7 +616,7 @@ export default function WorkerJobRequestsPanel({
                   setSelectedRequest(null);
                   setNegotiateMode(null);
                 }}
-                className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold"
+                className="rounded-full bg-[#F2F5F9] dark:bg-slate-800 px-3 py-1 text-xs font-bold"
               >
                 {tr('close')}
               </button>
@@ -627,10 +627,11 @@ export default function WorkerJobRequestsPanel({
                 full_name: selectedRequest.hirer_name || 'Hirer',
                 phone: selectedRequest.hirer_phone || '',
               };
+              const mapsUrl = buildGoogleMapsDirectionsUrl(selectedRequest);
 
               return (
                 <>
-                  <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs space-y-1.5">
+                  <div className="rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 p-3.5 text-xs space-y-1.5">
                     <p><strong>{tr('sender')}</strong> {sender.full_name}</p>
                     {sender.phone && <p><strong>{tr('senderPhone')}</strong> {sender.phone}</p>}
                     <p><strong>{tr('placeOfJob')}</strong> {selectedRequest.location_name || 'Nearby Area'}</p>
@@ -640,11 +641,22 @@ export default function WorkerJobRequestsPanel({
                     <p><strong>{tr('description')}</strong> {selectedRequest.description || tr('noDescription')}</p>
                   </div>
 
+                  {mapsUrl && (
+                    <a
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-center text-xs font-extrabold transition"
+                    >
+                      🗺️ {tr('openInMaps')}
+                    </a>
+                  )}
+
                   <div className="grid grid-cols-2 gap-2">
                     {sender.phone ? (
                       <a
                         href={`tel:${sender.phone}`}
-                        className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-extrabold"
+                        className="py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-slate-800 text-center text-xs font-extrabold"
                       >
                         📞 {tr('callSender')}
                       </a>
@@ -652,7 +664,7 @@ export default function WorkerJobRequestsPanel({
                       <button
                         type="button"
                         disabled
-                        className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50 text-xs font-extrabold"
+                        className="py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-slate-800 opacity-50 text-xs font-extrabold"
                       >
                         📞 {tr('callSender')}
                       </button>
@@ -669,7 +681,7 @@ export default function WorkerJobRequestsPanel({
                           });
                         }
                       }}
-                      className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold"
+                      className="py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-slate-800 text-xs font-extrabold"
                     >
                       💬 {tr('messageSender')}
                     </button>
@@ -702,17 +714,17 @@ export default function WorkerJobRequestsPanel({
                   {negotiateMode && (
                     <form
                       onSubmit={handleSendNegotiationMessage}
-                      className="rounded-2xl border border-amber-300/60 dark:border-amber-700/50 bg-amber-50/70 dark:bg-slate-950 p-3.5 space-y-3"
+                      className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 p-3.5 space-y-3"
                     >
                       <p className="text-xs font-extrabold">{tr('chooseNegotiate')}</p>
                       <div className="grid grid-cols-3 gap-1.5">
                         <button
                           type="button"
                           onClick={() => setNegotiateMode('people')}
-                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold border ${
+                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold ${
                             negotiateMode === 'people'
-                              ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 border-transparent'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100'
                           }`}
                         >
                           {tr('morePeople')}
@@ -720,10 +732,10 @@ export default function WorkerJobRequestsPanel({
                         <button
                           type="button"
                           onClick={() => setNegotiateMode('pay')}
-                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold border ${
+                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold ${
                             negotiateMode === 'pay'
-                              ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 border-transparent'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100'
                           }`}
                         >
                           {tr('changePay')}
@@ -731,10 +743,10 @@ export default function WorkerJobRequestsPanel({
                         <button
                           type="button"
                           onClick={() => setNegotiateMode('datetime')}
-                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold border ${
+                          className={`py-2 px-2 rounded-xl text-[11px] font-extrabold ${
                             negotiateMode === 'datetime'
-                              ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 border-transparent'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100'
                           }`}
                         >
                           {tr('dateTimeOption')}
@@ -749,7 +761,7 @@ export default function WorkerJobRequestsPanel({
                             min={1}
                             value={proposedPeople}
                             onChange={(e) => setProposedPeople(Number(e.target.value))}
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                            className="w-full rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-xs"
                           />
                         </div>
                       )}
@@ -762,7 +774,7 @@ export default function WorkerJobRequestsPanel({
                             min={1}
                             value={proposedPay}
                             onChange={(e) => setProposedPay(e.target.value)}
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                            className="w-full rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-xs"
                           />
                         </div>
                       )}
@@ -775,7 +787,7 @@ export default function WorkerJobRequestsPanel({
                               type="date"
                               value={proposedDate}
                               onChange={(e) => setProposedDate(e.target.value)}
-                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs"
+                              className="w-full rounded-xl bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
                             />
                           </div>
                           <div>
@@ -784,7 +796,7 @@ export default function WorkerJobRequestsPanel({
                               type="time"
                               value={proposedTime}
                               onChange={(e) => setProposedTime(e.target.value)}
-                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs"
+                              className="w-full rounded-xl bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
                             />
                           </div>
                         </div>
@@ -797,14 +809,14 @@ export default function WorkerJobRequestsPanel({
                           value={negotiateNote}
                           onChange={(e) => setNegotiateNote(e.target.value)}
                           placeholder={tr('notePlaceholder')}
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                          className="w-full rounded-xl bg-white dark:bg-slate-800 px-3 py-2 text-xs"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={sendingNegotiation}
-                        className="w-full py-2.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
+                        className="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold"
                       >
                         {sendingNegotiation ? tr('sending') : tr('sendNegotiation')}
                       </button>

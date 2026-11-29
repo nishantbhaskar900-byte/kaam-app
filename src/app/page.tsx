@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { MenuModal, PermissionsModal } from '@/components/KaamModals';
 import RegisterProviderForm from '@/components/RegisterProviderform';
@@ -23,6 +23,8 @@ const JOB_TYPES = [
 const MODE_STORAGE_KEY = 'kaam_app_mode_v2';
 const SEEN_NOTIFS_STORAGE_KEY = 'kaam_seen_notification_ids_v1';
 const LANG_STORAGE_KEY = 'kaam_app_language_v1';
+const RECENT_SEARCH_STORAGE_KEY = 'kaam_recent_role_searches_v1';
+const SEEN_MESSAGES_STORAGE_KEY = 'kaam_seen_message_ids_v1';
 
 export type AppLanguage = 'en' | 'hi' | 'gu' | 'mr' | 'ta' | 'te' | 'bn' | 'pa';
 
@@ -36,6 +38,29 @@ export const SUPPORTED_LANGUAGES: { code: AppLanguage; label: string; native: st
   { code: 'bn', label: 'Bengali', native: 'বাংলা' },
   { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
 ];
+
+export function buildGoogleMapsDirectionsUrl(job: any): string | null {
+  const lat = job?.lat ?? job?.latitude ?? job?.location_lat;
+  const lng = job?.lng ?? job?.longitude ?? job?.location_lng;
+
+  if (
+    lat !== undefined &&
+    lat !== null &&
+    lng !== undefined &&
+    lng !== null &&
+    `${lat}` !== '' &&
+    `${lng}` !== ''
+  ) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+  }
+
+  const place = (job?.location_name || job?.location || job?.address || '').trim();
+  if (place) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+  }
+
+  return null;
+}
 
 const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
@@ -51,7 +76,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ Post New Job',
     closePostForm: '✕ Close Post New Job Form',
     search: 'Search',
+    searchRoleAreaPlaceholder: 'Search worker, role, or area...',
+    recentSearches: 'Recent Searches',
     clear: 'Clear',
+    useCurrentLocation: 'Use Current Location',
+    gettingLocation: 'Detecting location...',
+    refreshLocation: 'Refresh Location',
+    refreshingLocation: 'Refreshing...',
+    openInMaps: 'Open in Maps (Directions)',
     suggestions: 'Suggestions',
     suggestionsEmpty: 'People who complete your jobs will appear here as suggestions to connect.',
     activeJobsSchedule: 'Active Jobs & Schedule',
@@ -111,7 +143,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ नई जॉब पोस्ट करें',
     closePostForm: '✕ जॉब फॉर्म बंद करें',
     search: 'खोजें',
+    searchRoleAreaPlaceholder: 'वर्कर, काम का प्रकार या क्षेत्र खोजें...',
+    recentSearches: 'पिछली खोज',
     clear: 'साफ़ करें',
+    useCurrentLocation: 'वर्तमान लोकेशन लें',
+    gettingLocation: 'लोकेशन ली जा रही है...',
+    refreshLocation: 'लोकेशन रिफ्रेश करें',
+    refreshingLocation: 'रिफ्रेश हो रहा है...',
+    openInMaps: 'मैप्स में दिशा देखें (Directions)',
     suggestions: 'सुझाव',
     suggestionsEmpty: 'जो लोग आपका काम पूरा करेंगे, वे यहाँ कनेक्ट करने के सुझाव के रूप में दिखेंगे।',
     activeJobsSchedule: 'सक्रिय काम और शेड्यूल',
@@ -171,7 +210,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ નવી જોબ પોસ્ટ કરો',
     closePostForm: '✕ જોબ ફોર્મ બંધ કરો',
     search: 'શોધો',
+    searchRoleAreaPlaceholder: 'વર્કર, રોલ અથવા વિસ્તાર શોધો...',
+    recentSearches: 'તાજેતરની શોધ',
     clear: 'સાફ કરો',
+    useCurrentLocation: 'વર્તમાન લોકેશન લો',
+    gettingLocation: 'લોકેશન શોધી રહ્યા છીએ...',
+    refreshLocation: 'લોકેશન રિફ્રેશ કરો',
+    refreshingLocation: 'રિફ્રેશ થઈ રહ્યું છે...',
+    openInMaps: 'મેપ્સમાં દિશા જુઓ (Directions)',
     suggestions: 'સૂચનો',
     suggestionsEmpty: 'જે લોકો તમારું કામ પૂર્ણ કરશે તેઓ કનેક્ટ કરવા માટે અહીં સૂચન તરીકે દેખાશે.',
     activeJobsSchedule: 'સક્રિય કામ અને શેડ્યૂલ',
@@ -231,7 +277,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ नवीन जॉब पोस्ट करा',
     closePostForm: '✕ जॉब फॉर्म बंद करा',
     search: 'शोधा',
+    searchRoleAreaPlaceholder: 'कामगार, भूमिका किंवा परिसर शोधा...',
+    recentSearches: 'मागील शोध',
     clear: 'साफ करा',
+    useCurrentLocation: 'सध्याचे लोकेशन घ्या',
+    gettingLocation: 'लोकेशन घेत आहे...',
+    refreshLocation: 'लोकेशन रिफ्रेश करा',
+    refreshingLocation: 'रिफ्रेश होत आहे...',
+    openInMaps: 'मॅप्समध्ये दिशा पहा (Directions)',
     suggestions: 'सुचना / सुचवलेले',
     suggestionsEmpty: 'तुमचे काम पूर्ण करणारे लोक कनेक्ट करण्यासाठी येथे सुचवलेले दिसतील.',
     activeJobsSchedule: 'सक्रिय कामे आणि वेळापत्रक',
@@ -291,7 +344,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ புதிய வேலையைப் பதிவு செய்க',
     closePostForm: '✕ படிவத்தை மூடு',
     search: 'தேடு',
+    searchRoleAreaPlaceholder: 'பணியாளர், பணி அல்லது பகுதியைத் தேடுங்கள்...',
+    recentSearches: 'சமீபத்திய தேடல்கள்',
     clear: 'அழி',
+    useCurrentLocation: 'தற்போதைய இருப்பிடத்தை எடு',
+    gettingLocation: 'இருப்பிடம் எடுக்கப்படுகிறது...',
+    refreshLocation: 'இருப்பிடத்தை புதுப்பி',
+    refreshingLocation: 'புதுப்பிக்கிறது...',
+    openInMaps: 'மேப்ஸில் வழி காண்க (Directions)',
     suggestions: 'பரிந்துரைகள்',
     suggestionsEmpty: 'உங்கள் வேலையை முடிப்பவர்கள் இணைக்க பரிந்துரைகளாக இங்கே தோன்றுவார்கள்.',
     activeJobsSchedule: 'செயலில் உள்ள வேலைகள் & அட்டவணை',
@@ -351,7 +411,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ కొత్త జాబ్ పోస్ట్ చేయండి',
     closePostForm: '✕ ఫారమ్ మూసివేయండి',
     search: 'వెతకండి',
+    searchRoleAreaPlaceholder: 'వర్కర్, పని లేదా ప్రాంతం వెతకండి...',
+    recentSearches: 'ఇటీవలి సెర్చ్‌లు',
     clear: 'క్లియర్',
+    useCurrentLocation: 'ప్రస్తుత లొకేషన్ తీసుకోండి',
+    gettingLocation: 'లొకేషన్ తీసుకుంటోంది...',
+    refreshLocation: 'లొకేషన్ రిఫ్రెష్ చేయండి',
+    refreshingLocation: 'రిఫ్రెష్ అవుతోంది...',
+    openInMaps: 'మ్యాప్స్‌లో దిశ చూడండి (Directions)',
     suggestions: 'సూచనలు',
     suggestionsEmpty: 'మీ పనిని పూర్తి చేసిన వారు కనెక్ట్ అవ్వడానికి ఇక్కడ కనిపిస్తారు.',
     activeJobsSchedule: 'యాక్టివ్ జాబ్స్ & షెడ్యూల్',
@@ -411,7 +478,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ নতুন জব পোস্ট করুন',
     closePostForm: '✕ ফর্ম বন্ধ করুন',
     search: 'খুঁজুন',
+    searchRoleAreaPlaceholder: 'কর্মী, কাজের ধরন বা এলাকা খুঁজুন...',
+    recentSearches: 'সাম্প্রতিক খোঁজ',
     clear: 'মুছুন',
+    useCurrentLocation: 'বর্তমান লোকেশন নিন',
+    gettingLocation: 'লোকেশন নেওয়া হচ্ছে...',
+    refreshLocation: 'লোকেশন রিফ্রেশ করুন',
+    refreshingLocation: 'রিফ্রেশ হচ্ছে...',
+    openInMaps: 'ম্যাপে দিকনির্দেশ দেখুন (Directions)',
     suggestions: 'পরামর্শ',
     suggestionsEmpty: 'যারা আপনার কাজ শেষ করবেন তারা কানেক্ট করার পরামর্শ হিসেবে এখানে দেখাবে।',
     activeJobsSchedule: 'সক্রিয় কাজ ও সময়সূচী',
@@ -471,7 +545,14 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     postNewJob: '+ ਨਵੀਂ ਜੌਬ ਪੋਸਟ ਕਰੋ',
     closePostForm: '✕ ਫਾਰਮ ਬੰਦ ਕਰੋ',
     search: 'ਖੋਜੋ',
+    searchRoleAreaPlaceholder: 'ਵਰਕਰ, ਕੰਮ ਜਾਂ ਇਲਾਕਾ ਲੱਭੋ...',
+    recentSearches: 'ਪਿਛਲੀਆਂ ਖੋਜਾਂ',
     clear: 'ਸਾਫ਼ ਕਰੋ',
+    useCurrentLocation: 'ਮੌਜੂਦਾ ਲੋਕੇਸ਼ਨ ਲਓ',
+    gettingLocation: 'ਲੋਕੇਸ਼ਨ ਲਈ ਜਾ ਰਹੀ ਹੈ...',
+    refreshLocation: 'ਲੋਕੇਸ਼ਨ ਰਿਫਰੈਸ਼ ਕਰੋ',
+    refreshingLocation: 'ਰਿਫਰੈਸ਼ ਹੋ ਰਿਹਾ ਹੈ...',
+    openInMaps: 'ਮੈਪਸ ਵਿੱਚ ਦਿਸ਼ਾ ਦੇਖੋ (Directions)',
     suggestions: 'ਸੁਝਾਅ',
     suggestionsEmpty: 'ਜੋ ਲੋਕ ਤੁਹਾਡਾ ਕੰਮ ਪੂਰਾ ਕਰਨਗੇ, ਉਹ ਕਨੈਕਟ ਕਰਨ ਲਈ ਇੱਥੇ ਸੁਝਾਅ ਵਜੋਂ ਦਿਖਣਗੇ।',
     activeJobsSchedule: 'ਸਰਗਰਮ ਕੰਮ ਅਤੇ ਸਮਾਂ-ਸਾਰਣੀ',
@@ -526,7 +607,6 @@ type CountryDialOption = {
   name: string;
 };
 
-// Broad calling-code list across countries (India +91 first)
 const RAW_CALLING_CODES: [string, string][] = [
   ['IN', '+91'],
   ['US', '+1'],
@@ -573,188 +653,6 @@ const RAW_CALLING_CODES: [string, string][] = [
   ['PK', '+92'],
   ['LK', '+94'],
   ['NP', '+977'],
-  ['BT', '+975'],
-  ['AF', '+93'],
-  ['IR', '+98'],
-  ['IQ', '+964'],
-  ['IL', '+972'],
-  ['JO', '+962'],
-  ['LB', '+961'],
-  ['EG', '+20'],
-  ['ZA', '+27'],
-  ['NG', '+234'],
-  ['KE', '+254'],
-  ['GH', '+233'],
-  ['TZ', '+255'],
-  ['UG', '+256'],
-  ['ET', '+251'],
-  ['MA', '+212'],
-  ['DZ', '+213'],
-  ['TN', '+216'],
-  ['BR', '+55'],
-  ['MX', '+52'],
-  ['AR', '+54'],
-  ['CL', '+56'],
-  ['CO', '+57'],
-  ['PE', '+51'],
-  ['VE', '+58'],
-  ['AL', '+355'],
-  ['AD', '+376'],
-  ['AO', '+244'],
-  ['AG', '+1-268'],
-  ['AM', '+374'],
-  ['AW', '+297'],
-  ['AZ', '+994'],
-  ['BS', '+1-242'],
-  ['BB', '+1-246'],
-  ['BY', '+375'],
-  ['BZ', '+501'],
-  ['BJ', '+229'],
-  ['BM', '+1-441'],
-  ['BO', '+591'],
-  ['BA', '+387'],
-  ['BW', '+267'],
-  ['BN', '+673'],
-  ['BG', '+359'],
-  ['BF', '+226'],
-  ['BI', '+257'],
-  ['KH', '+855'],
-  ['CM', '+237'],
-  ['CV', '+238'],
-  ['KY', '+1-345'],
-  ['CF', '+236'],
-  ['TD', '+235'],
-  ['KM', '+269'],
-  ['CG', '+242'],
-  ['CD', '+243'],
-  ['CK', '+682'],
-  ['CR', '+506'],
-  ['CI', '+225'],
-  ['HR', '+385'],
-  ['CU', '+53'],
-  ['CY', '+357'],
-  ['CZ', '+420'],
-  ['DJ', '+253'],
-  ['DM', '+1-767'],
-  ['DO', '+1-809'],
-  ['EC', '+593'],
-  ['SV', '+503'],
-  ['GQ', '+240'],
-  ['ER', '+291'],
-  ['EE', '+372'],
-  ['SZ', '+268'],
-  ['FK', '+500'],
-  ['FO', '+298'],
-  ['FJ', '+679'],
-  ['GF', '+594'],
-  ['PF', '+689'],
-  ['GA', '+241'],
-  ['GM', '+220'],
-  ['GE', '+995'],
-  ['GI', '+350'],
-  ['GR', '+30'],
-  ['GL', '+299'],
-  ['GD', '+1-473'],
-  ['GP', '+590'],
-  ['GU', '+1-671'],
-  ['GT', '+502'],
-  ['GN', '+224'],
-  ['GW', '+245'],
-  ['GY', '+592'],
-  ['HT', '+509'],
-  ['HN', '+504'],
-  ['HU', '+36'],
-  ['IS', '+354'],
-  ['JM', '+1-876'],
-  ['KZ', '+7'],
-  ['KI', '+686'],
-  ['XK', '+383'],
-  ['KG', '+996'],
-  ['LA', '+856'],
-  ['LV', '+371'],
-  ['LS', '+266'],
-  ['LR', '+231'],
-  ['LY', '+218'],
-  ['LI', '+423'],
-  ['LT', '+370'],
-  ['LU', '+352'],
-  ['MO', '+853'],
-  ['MK', '+389'],
-  ['MG', '+261'],
-  ['MW', '+265'],
-  ['MV', '+960'],
-  ['ML', '+223'],
-  ['MT', '+356'],
-  ['MH', '+692'],
-  ['MQ', '+596'],
-  ['MR', '+222'],
-  ['MU', '+230'],
-  ['YT', '+262'],
-  ['FM', '+691'],
-  ['MD', '+373'],
-  ['MC', '+377'],
-  ['MN', '+976'],
-  ['ME', '+382'],
-  ['MS', '+1-664'],
-  ['MZ', '+258'],
-  ['MM', '+95'],
-  ['NA', '+264'],
-  ['NR', '+674'],
-  ['NC', '+687'],
-  ['NI', '+505'],
-  ['NE', '+227'],
-  ['NU', '+683'],
-  ['NF', '+672'],
-  ['MP', '+1-670'],
-  ['PW', '+680'],
-  ['PS', '+970'],
-  ['PA', '+507'],
-  ['PG', '+675'],
-  ['PY', '+595'],
-  ['PR', '+1-787'],
-  ['RE', '+262'],
-  ['RO', '+40'],
-  ['RW', '+250'],
-  ['BL', '+590'],
-  ['SH', '+290'],
-  ['KN', '+1-869'],
-  ['LC', '+1-758'],
-  ['MF', '+590'],
-  ['PM', '+508'],
-  ['VC', '+1-784'],
-  ['WS', '+685'],
-  ['SM', '+378'],
-  ['ST', '+239'],
-  ['SN', '+221'],
-  ['RS', '+381'],
-  ['SC', '+248'],
-  ['SL', '+232'],
-  ['SX', '+1-721'],
-  ['SK', '+421'],
-  ['SI', '+386'],
-  ['SB', '+677'],
-  ['SO', '+252'],
-  ['SS', '+211'],
-  ['SR', '+597'],
-  ['SY', '+963'],
-  ['TJ', '+992'],
-  ['TL', '+670'],
-  ['TG', '+228'],
-  ['TK', '+690'],
-  ['TO', '+676'],
-  ['TT', '+1-868'],
-  ['TM', '+993'],
-  ['TC', '+1-649'],
-  ['TV', '+688'],
-  ['VI', '+1-340'],
-  ['UY', '+598'],
-  ['UZ', '+998'],
-  ['VU', '+678'],
-  ['VA', '+39'],
-  ['WF', '+681'],
-  ['YE', '+967'],
-  ['ZM', '+260'],
-  ['ZW', '+263'],
 ];
 
 const COUNTRY_CODES: CountryDialOption[] = (() => {
@@ -857,6 +755,7 @@ export default function KaamApp() {
   const [providerRefreshKey, setProviderRefreshKey] = useState(0);
   const [showRegisterWorkCard, setShowRegisterWorkCard] = useState(false);
   const [postSearchQuery, setPostSearchQuery] = useState('');
+  const [recentRoleSearches, setRecentRoleSearches] = useState<string[]>([]);
 
   const [profile, setProfile] = useState<any>(null);
   const [showPermissions, setShowPermissions] = useState(false);
@@ -871,6 +770,7 @@ export default function KaamApp() {
   const [seenNotificationIds, setSeenNotificationIds] = useState<string[]>([]);
   const [activeMenuModal, setActiveMenuModal] = useState<'settings' | 'privacy' | 'about' | 'refer' | null>(null);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
+  const [seenMessageIds, setSeenMessageIds] = useState<string[]>([]);
 
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -890,6 +790,9 @@ export default function KaamApp() {
   const [modeBannerText, setModeBannerText] = useState('');
 
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [currentAreaLabel, setCurrentAreaLabel] = useState('');
+  const [isRefreshingLocation, setIsRefreshingLocation] = useState(false);
+  const [isDetectingPostLocation, setIsDetectingPostLocation] = useState(false);
 
   const [people, setPeople] = useState<any[]>([]);
   const [connections, setConnections] = useState<any[]>([]);
@@ -907,6 +810,8 @@ export default function KaamApp() {
   const [workTime, setWorkTime] = useState('09:00');
   const [durationHours, setDurationHours] = useState('4');
   const [locationName, setLocationName] = useState('');
+  const [jobLat, setJobLat] = useState<number | null>(null);
+  const [jobLng, setJobLng] = useState<number | null>(null);
   const [jobDescription, setJobDescription] = useState('');
   const [myPostedJobs, setMyPostedJobs] = useState<any[]>([]);
   const [allPlatformJobs, setAllPlatformJobs] = useState<any[]>([]);
@@ -957,10 +862,171 @@ export default function KaamApp() {
         const parsed = JSON.parse(rawSeen);
         if (Array.isArray(parsed)) setSeenNotificationIds(parsed);
       }
+      const rawRecentSearches = window.localStorage.getItem(RECENT_SEARCH_STORAGE_KEY);
+      if (rawRecentSearches) {
+        const parsedSearches = JSON.parse(rawRecentSearches);
+        if (Array.isArray(parsedSearches)) setRecentRoleSearches(parsedSearches.slice(0, 8));
+      }
+      const rawSeenMsgs = window.localStorage.getItem(SEEN_MESSAGES_STORAGE_KEY);
+      if (rawSeenMsgs) {
+        const parsedMsgs = JSON.parse(rawSeenMsgs);
+        if (Array.isArray(parsedMsgs)) setSeenMessageIds(parsedMsgs.map(String));
+      }
     } catch {
       // ignore storage errors
     }
   }, []);
+
+  const recordRecentRoleSearch = useCallback((rawTerm: string) => {
+    const clean = rawTerm.trim();
+    if (clean.length < 2) return;
+    setRecentRoleSearches((prev) => {
+      const next = [
+        clean,
+        ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, 8);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(RECENT_SEARCH_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeMode !== 'post' || !postSearchQuery.trim()) return;
+    const timer = window.setTimeout(() => {
+      recordRecentRoleSearch(postSearchQuery);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [postSearchQuery, activeMode, recordRecentRoleSearch]);
+
+  const clearRecentRoleSearches = () => {
+    setRecentRoleSearches([]);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(RECENT_SEARCH_STORAGE_KEY);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const markMessagesAsSeen = useCallback(
+    (specificUserId?: string) => {
+      if (!session?.user?.id || messages.length === 0) return;
+      const incoming = messages
+        .filter((m: any) => {
+          if (String(m.receiver_id) !== String(session.user.id)) return false;
+          if (specificUserId) return String(m.sender_id) === String(specificUserId);
+          return true;
+        })
+        .map((m: any) => String(m.id))
+        .filter(Boolean);
+
+      if (incoming.length === 0) return;
+      setSeenMessageIds((prev) => {
+        const merged = Array.from(new Set([...prev, ...incoming]));
+        if (typeof window !== 'undefined') {
+          try {
+            window.localStorage.setItem(SEEN_MESSAGES_STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+        }
+        return merged;
+      });
+    },
+    [session, messages]
+  );
+
+  useEffect(() => {
+    if (activeBottomTab === 'connect' && session?.user?.id) {
+      markMessagesAsSeen();
+    }
+  }, [activeBottomTab, session, markMessagesAsSeen]);
+
+  const unreadMessagesCount = useMemo(() => {
+    if (!session?.user?.id) return 0;
+    const seenSet = new Set(seenMessageIds);
+    return messages.filter(
+      (m: any) =>
+        String(m.receiver_id) === String(session.user.id) && !seenSet.has(String(m.id))
+    ).length;
+  }, [session, messages, seenMessageIds]);
+
+  const getUnreadForUser = (otherId: string): number => {
+    if (!session?.user?.id) return 0;
+    const seenSet = new Set(seenMessageIds);
+    return messages.filter(
+      (m: any) =>
+        String(m.receiver_id) === String(session.user.id) &&
+        String(m.sender_id) === String(otherId) &&
+        !seenSet.has(String(m.id))
+    ).length;
+  };
+
+  const reverseGeocodeCoords = async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const addr = data?.address || {};
+        const compact = [
+          addr.neighbourhood || addr.suburb || addr.hamlet || addr.road,
+          addr.city || addr.town || addr.village || addr.county,
+          addr.state,
+        ]
+          .filter(Boolean)
+          .join(', ');
+        if (compact) return compact;
+      }
+    } catch {
+      // fallback to coordinates
+    }
+    return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+  };
+
+  const triggerLocationLookup = async (target: 'find' | 'post') => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      alert('Location service is not supported on this device.');
+      return;
+    }
+
+    if (target === 'find') setIsRefreshingLocation(true);
+    else setIsDetectingPostLocation(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setUserCoords({ lat, lng });
+
+        const label = await reverseGeocodeCoords(lat, lng);
+        if (target === 'find') {
+          setCurrentAreaLabel(label);
+          setIsRefreshingLocation(false);
+          if (session?.user?.id) loadEverything(session.user.id);
+        } else {
+          setJobLat(lat);
+          setJobLng(lng);
+          setLocationName(label);
+          setIsDetectingPostLocation(false);
+        }
+      },
+      (err) => {
+        if (target === 'find') setIsRefreshingLocation(false);
+        else setIsDetectingPostLocation(false);
+        alert(err.message || 'Unable to fetch GPS location.');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  };
 
   const handleSelectLanguage = (nextLang: AppLanguage) => {
     setAppLanguage(nextLang);
@@ -991,11 +1057,12 @@ export default function KaamApp() {
   useEffect(() => {
     if (typeof window === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setUserCoords({ lat, lng });
+        const label = await reverseGeocodeCoords(lat, lng);
+        setCurrentAreaLabel(label);
       },
       () => {},
       { enableHighAccuracy: false, timeout: 7000 }
@@ -1101,7 +1168,7 @@ export default function KaamApp() {
     const fullJobs = jobsList || [];
     const fullApps = appsList || [];
 
-    setPeople((allProfiles || []).filter((p) => p.id !== userId));
+    setPeople((allProfiles || []).filter((p) => String(p.id) !== String(userId)));
     setConnections(allConns || []);
     setAllPlatformJobs(fullJobs);
     setAllPlatformApps(fullApps);
@@ -1265,7 +1332,7 @@ export default function KaamApp() {
       }
     });
 
-    return people.filter((p) => workerIds.has(String(p.id)));
+    return people.filter((p) => String(p.id) !== String(userId) && workerIds.has(String(p.id)));
   }, [allPlatformApps, myPostedJobs, people, session]);
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -1426,7 +1493,7 @@ export default function KaamApp() {
   }, [connections, session]);
 
   const handleConnect = async (targetUserId: string) => {
-    if (!session?.user) return;
+    if (!session?.user || String(targetUserId) === String(session.user.id)) return;
     await supabase.from('connections').insert({
       requester_id: session.user.id,
       receiver_id: targetUserId,
@@ -1451,7 +1518,9 @@ export default function KaamApp() {
     e.preventDefault();
     if (!session?.user) return;
     const finalType = customJobType.trim() || jobType;
-    const { error } = await supabase.from('jobs').insert({
+    recordRecentRoleSearch(finalType);
+
+    const payload: Record<string, any> = {
       hirer_id: session.user.id,
       job_type: finalType,
       people_needed: Number(peopleNeeded) || 1,
@@ -1459,15 +1528,24 @@ export default function KaamApp() {
       work_date: workDate,
       work_time: workTime,
       duration_hours: Number(durationHours) || 4,
-      location_name: locationName.trim() || 'Nearby Area',
+      location_name: locationName.trim() || currentAreaLabel || 'Nearby Area',
       distance_km: Number((Math.random() * 6 + 0.5).toFixed(1)),
       description: jobDescription.trim(),
       status: 'open',
-    });
+    };
+
+    if (jobLat !== null && jobLng !== null) {
+      payload.lat = jobLat;
+      payload.lng = jobLng;
+    }
+
+    const { error } = await supabase.from('jobs').insert(payload);
     if (error) return alert(error.message);
     setShowPostForm(false);
     setCustomJobType('');
     setJobDescription('');
+    setJobLat(null);
+    setJobLng(null);
     loadEverything(session.user.id);
   };
 
@@ -1513,6 +1591,7 @@ export default function KaamApp() {
         item.work_time,
         item.description,
         item.worker_name,
+        item.hirer_name,
         item.profiles?.full_name,
       ]
         .filter(Boolean)
@@ -1547,10 +1626,20 @@ export default function KaamApp() {
           ? 'Pending'
           : 'Active';
 
+      const hirerName =
+        job.profiles?.full_name ||
+        people.find((p: any) => String(p.id) === String(job.hirer_id))?.full_name ||
+        'Hirer';
+      const workerName = relatedApp?.profiles?.full_name || 'Assigned / Pending';
+      const counterpartyName =
+        String(job.hirer_id) === String(userId) ? workerName : hirerName;
+
       const enriched = {
         ...job,
         display_status: normalizedStatus,
-        worker_name: relatedApp?.profiles?.full_name || 'Assigned / Pending',
+        hirer_name: hirerName,
+        worker_name: workerName,
+        counterparty_name: counterpartyName,
         payment_method: relatedApp?.payment_method || 'Not recorded',
         paid_amount: relatedApp?.jobs?.pay_per_person ?? job.pay_per_person ?? 0,
       };
@@ -1569,7 +1658,9 @@ export default function KaamApp() {
           historyList.push({
             ...app.jobs,
             display_status: app.status === 'auto_cancelled' ? 'Auto-Cancelled' : 'Cancelled',
+            hirer_name: app.jobs?.profiles?.full_name || 'Hirer',
             worker_name: app.profiles?.full_name || 'You',
+            counterparty_name: app.jobs?.profiles?.full_name || 'Hirer',
             payment_method: app.payment_method || 'N/A',
             paid_amount: app.jobs?.pay_per_person || 0,
           });
@@ -1609,7 +1700,7 @@ export default function KaamApp() {
       activeJobs: filteredActive,
       historyJobs: filteredHistory,
     };
-  }, [allPlatformJobs, allPlatformApps, myApplications, session, yourJobsSearch, yourJobsSort, historySort]);
+  }, [allPlatformJobs, allPlatformApps, myApplications, session, yourJobsSearch, yourJobsSort, historySort, people]);
 
   const scheduledWorkerApps = useMemo(() => {
     return myApplications
@@ -1661,16 +1752,18 @@ export default function KaamApp() {
 
     const withDistance = filteredJobs.map((job: any) => {
       let computedDist = Number(job.distance_km || 2.5);
+      const jLat = job.lat ?? job.latitude;
+      const jLng = job.lng ?? job.longitude;
       if (
         userCoords &&
-        typeof job.latitude === 'number' &&
-        typeof job.longitude === 'number'
+        typeof jLat === 'number' &&
+        typeof jLng === 'number'
       ) {
         computedDist = haversineDistanceKm(
           userCoords.lat,
           userCoords.lng,
-          job.latitude,
-          job.longitude
+          jLat,
+          jLng
         );
       }
       return {
@@ -1805,7 +1898,7 @@ export default function KaamApp() {
                   className={`p-3 rounded-2xl text-left border transition ${
                     active
                       ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 border-blue-600 dark:border-sky-400 font-extrabold'
-                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-blue-500'
+                      : 'bg-[#F4F6F9] dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-blue-500'
                   }`}
                 >
                   <p className="text-sm font-extrabold">{lang.native}</p>
@@ -1993,7 +2086,7 @@ export default function KaamApp() {
 
   if (showProfileScreen) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-5">
+      <div className="min-h-screen bg-[#F6F8FB] dark:bg-slate-950 text-slate-900 dark:text-white p-5">
         {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
 
         <input
@@ -2160,7 +2253,7 @@ export default function KaamApp() {
               <button
                 type="button"
                 onClick={() => setShowLanguagePicker(true)}
-                className="px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 border border-amber-400/60 text-xs font-extrabold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-full bg-[#F2F5F9] dark:bg-slate-800 border border-amber-400/60 text-xs font-extrabold flex items-center gap-1.5"
               >
                 <span>अ/A</span>
                 <span>{t('changeLanguage')}</span>
@@ -2211,7 +2304,7 @@ export default function KaamApp() {
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
+                  <div className="w-9 h-9 rounded-full bg-[#F2F5F9] dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
                     👤
                   </div>
                   <div>
@@ -2299,7 +2392,7 @@ export default function KaamApp() {
             <button
               type="button"
               onClick={() => setShowProfileScreen(false)}
-              className="w-full py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold"
+              className="w-full py-3 rounded-2xl bg-[#EEF2F6] dark:bg-slate-800 text-xs font-extrabold"
             >
               ← Back to {t('home')}
             </button>
@@ -2318,7 +2411,7 @@ export default function KaamApp() {
               <span className="w-10" />
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center space-y-1">
+            <div className="p-5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/70 text-center space-y-1">
               <p className="text-4xl font-black text-amber-500">★ {currentRating}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Average rating from completed work & hirers
@@ -2631,10 +2724,10 @@ export default function KaamApp() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white pb-24">
+    <div className="min-h-screen bg-[#F6F8FB] dark:bg-slate-950 text-slate-900 dark:text-white pb-24">
       {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
 
-      <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-3 pb-2.5 shadow-xs">
+      <header className="sticky top-0 z-30 bg-[#F6F8FB]/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/70 dark:border-slate-800 px-4 pt-3 pb-2.5 shadow-2xs">
         <div className="max-w-2xl mx-auto space-y-2">
           <div className="flex justify-center">
             <button
@@ -2643,10 +2736,10 @@ export default function KaamApp() {
               title="Tap to switch between Job Post and Job Find"
               className="flex flex-col items-center gap-1 group cursor-pointer focus:outline-none"
             >
-              <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shadow-sm ring-2 ring-blue-500/20 dark:ring-sky-400/30 group-hover:scale-105 transition">
+              <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shadow-2xs ring-2 ring-blue-500/15 dark:ring-sky-400/30 group-hover:scale-105 transition">
                 <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover" />
               </div>
-              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+              <span className="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
                 {activeMode === 'post' ? t('jobPost') : t('jobFind')} • {t('tapToSwitch')}
               </span>
             </button>
@@ -2657,7 +2750,7 @@ export default function KaamApp() {
               type="button"
               onClick={openProfileHub}
               aria-label="Open Profile Menu"
-              className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-base font-black transition"
+              className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-base font-black transition"
             >
               ☰
             </button>
@@ -2670,7 +2763,7 @@ export default function KaamApp() {
                 markNotificationsSeen(notificationsList.map((n) => n.id));
               }}
               aria-label="Notifications"
-              className="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-base transition"
+              className="relative w-10 h-10 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-base transition"
             >
               <span>🔔</span>
               {unseenNotificationsCount > 0 && (
@@ -2695,12 +2788,13 @@ export default function KaamApp() {
             <button
               type="button"
               onClick={() => setShowPostForm((prev) => !prev)}
-              className="w-full py-4 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm shadow-md"
+              className="w-full py-4 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm shadow-sm"
             >
               {showPostForm ? t('closePostForm') : t('postNewJob')}
             </button>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            {/* Search + Past Search Quick Role Chips (Job Post mode only) */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="post-search-input" className="text-xs font-extrabold">
                   {t('search')}
@@ -2720,9 +2814,51 @@ export default function KaamApp() {
                 type="text"
                 value={postSearchQuery}
                 onChange={(e) => setPostSearchQuery(e.target.value)}
-                placeholder={`${t('search')}...`}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-blue-600 dark:focus:border-sky-400"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') recordRecentRoleSearch(postSearchQuery);
+                }}
+                placeholder={t('searchRoleAreaPlaceholder')}
+                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-950 text-sm outline-none focus:border-blue-600 dark:focus:border-sky-400"
               />
+
+              {recentRoleSearches.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {t('recentSearches')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearRecentRoleSearches}
+                      className="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                    >
+                      {t('clear')}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {recentRoleSearches.map((term) => {
+                      const isSelected = postSearchQuery.toLowerCase() === term.toLowerCase();
+                      return (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => setPostSearchQuery(isSelected ? '' : term)}
+                          className={`rounded-2xl p-2.5 text-left transition ${
+                            isSelected
+                              ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
+                              : 'bg-[#F2F5F9] dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-slate-200/70'
+                          }`}
+                        >
+                          <div className="w-7 h-7 rounded-xl bg-white/85 dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-black flex items-center justify-center mb-1.5">
+                            {term[0]?.toUpperCase()}
+                          </div>
+                          <p className="text-xs font-extrabold truncate">{term}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {postSearchQuery.trim() && (
                 <div className="pt-2">
@@ -2732,10 +2868,12 @@ export default function KaamApp() {
                     searchQuery={postSearchQuery.trim()}
                     currentUserId={session?.user?.id}
                     onJobRequestCreated={() => {
+                      recordRecentRoleSearch(postSearchQuery);
                       setProviderRefreshKey((k) => k + 1);
                       if (session?.user?.id) loadEverything(session.user.id);
                     }}
                     onOpenChatWithProvider={(provider) => {
+                      markMessagesAsSeen(String(provider.id));
                       setSelectedChatUser({
                         id: String(provider.id),
                         full_name: provider.full_name,
@@ -2751,7 +2889,7 @@ export default function KaamApp() {
             {showPostForm && (
               <form
                 onSubmit={handleCreateJob}
-                className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3"
+                className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-3"
               >
                 <h3 className="font-extrabold text-base">Create Daily Job Order</h3>
 
@@ -2836,11 +2974,21 @@ export default function KaamApp() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold mb-1">Location / Landmark</label>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-bold">Location / Landmark</label>
+                    <button
+                      type="button"
+                      onClick={() => triggerLocationLookup('post')}
+                      disabled={isDetectingPostLocation}
+                      className="px-3 py-1 rounded-xl bg-blue-50 dark:bg-sky-950/60 text-blue-700 dark:text-sky-300 text-xs font-extrabold"
+                    >
+                      {isDetectingPostLocation ? t('gettingLocation') : `📍 ${t('useCurrentLocation')}`}
+                    </button>
+                  </div>
                   <input
                     type="text"
-                    placeholder="Area, road, or landmark"
+                    placeholder="Area, road, landmark, or use current GPS..."
                     value={locationName}
                     onChange={(e) => setLocationName(e.target.value)}
                     required
@@ -2869,7 +3017,7 @@ export default function KaamApp() {
               </form>
             )}
 
-            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <h3 className="text-sm font-extrabold">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -2881,7 +3029,7 @@ export default function KaamApp() {
                   return (
                     <div
                       key={person.id}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                      className="flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950"
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
@@ -2917,17 +3065,18 @@ export default function KaamApp() {
                 if (session?.user?.id) loadEverything(session.user.id);
               }}
               onOpenChat={(targetUser, prefill) => {
+                markMessagesAsSeen(String(targetUser.id));
                 setSelectedChatUser(targetUser);
                 if (prefill) setChatText(prefill);
                 setShowMessagesModal(true);
               }}
             />
 
-            <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs p-4 space-y-2.5">
               <button
                 type="button"
                 onClick={() => setShowWorkerScheduled((prev) => !prev)}
-                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black flex items-center justify-between"
+                className="w-full py-2.5 px-3 rounded-2xl bg-[#F2F5F9] dark:bg-slate-800 text-xs font-black flex items-center justify-between"
               >
                 <span>{t('activeJobsSchedule')} ({scheduledWorkerApps.length})</span>
                 <span>{showWorkerScheduled ? t('closePanel') : t('openPanel')}</span>
@@ -2942,7 +3091,7 @@ export default function KaamApp() {
                       <div
                         key={app.id}
                         onClick={() => setSelectedAppliedApp(app)}
-                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition"
+                        className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition"
                       >
                         <div className="flex items-center justify-between">
                           <p className="font-extrabold text-sm">{app.jobs?.job_type || 'Job'}</p>
@@ -2961,24 +3110,41 @@ export default function KaamApp() {
               )}
             </section>
 
-            <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-              <div>
-                <h2 className="text-base font-black">{t('availableJobs')}</h2>
-                <div className="flex justify-end mt-1.5">
-                  <label className="inline-flex items-center gap-1.5 text-xs font-extrabold">
-                    <span>{t('sort')}</span>
-                    <select
-                      value={findSortBy}
-                      onChange={(e) => setFindSortBy(e.target.value as any)}
-                      className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold outline-none"
-                    >
-                      <option value="distance">{t('sortDistance')}</option>
-                      <option value="date">{t('sortDate')}</option>
-                      <option value="pay_high">{t('sortPayHigh')}</option>
-                      <option value="pay_low">{t('sortPayLow')}</option>
-                    </select>
-                  </label>
+            <section className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-base font-black">{t('availableJobs')}</h2>
+                  {currentAreaLabel && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {currentAreaLabel}
+                    </p>
+                  )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => triggerLocationLookup('find')}
+                  disabled={isRefreshingLocation}
+                  className="px-3 py-1.5 rounded-xl bg-[#F2F5F9] dark:bg-slate-800 hover:bg-slate-200/70 text-xs font-extrabold whitespace-nowrap shrink-0 transition"
+                >
+                  {isRefreshingLocation ? t('refreshingLocation') : `📍 ${t('refreshLocation')}`}
+                </button>
+              </div>
+
+              <div className="flex justify-end">
+                <label className="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                  <span>{t('sort')}</span>
+                  <select
+                    value={findSortBy}
+                    onChange={(e) => setFindSortBy(e.target.value as any)}
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold outline-none"
+                  >
+                    <option value="distance">{t('sortDistance')}</option>
+                    <option value="date">{t('sortDate')}</option>
+                    <option value="pay_high">{t('sortPayHigh')}</option>
+                    <option value="pay_low">{t('sortPayLow')}</option>
+                  </select>
+                </label>
               </div>
 
               {sortedAvailableJobs.length === 0 ? (
@@ -2989,7 +3155,7 @@ export default function KaamApp() {
                     <div
                       key={job.id}
                       onClick={() => setSelectedAvailableJob(job)}
-                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1.5"
+                      className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -3017,7 +3183,7 @@ export default function KaamApp() {
 
         {activeBottomTab === 'your-jobs' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <label htmlFor="your-jobs-search" className="block text-xs font-extrabold">
                 {t('searchJobsLabel')}
               </label>
@@ -3027,7 +3193,7 @@ export default function KaamApp() {
                 value={yourJobsSearch}
                 onChange={(e) => setYourJobsSearch(e.target.value)}
                 placeholder={t('searchJobsPlaceholder')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
+                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-950 text-sm outline-none"
               />
 
               <div className="flex items-center justify-between pt-1">
@@ -3035,7 +3201,7 @@ export default function KaamApp() {
                 <select
                   value={yourJobsSort}
                   onChange={(e) => setYourJobsSort(e.target.value as any)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-800 px-3 py-1.5 text-xs font-bold"
                 >
                   <option value="date_wise">{t('sortDateWise')}</option>
                   <option value="completed_only">{t('sortCompleted')}</option>
@@ -3045,7 +3211,7 @@ export default function KaamApp() {
               </div>
             </div>
 
-            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <h3 className="text-sm font-black">{t('activeJobs')}</h3>
               {yourJobsSplit.activeJobs.length === 0 ? (
                 <p className="text-xs text-slate-500 py-3">{t('noMatchingActiveJobs')}</p>
@@ -3061,7 +3227,7 @@ export default function KaamApp() {
                       setEditJobPeople(String(job.people_needed || 1));
                       setEditJobDesc(job.description || '');
                     }}
-                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1"
+                    className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-extrabold text-sm">{job.job_type}</p>
@@ -3078,13 +3244,13 @@ export default function KaamApp() {
               )}
             </section>
 
-            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-black">{t('history')}</h3>
                 <select
                   value={historySort}
                   onChange={(e) => setHistorySort(e.target.value as any)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-800 px-2.5 py-1 text-xs font-bold"
                 >
                   <option value="date">{t('sort')} {t('sortDate')}</option>
                   <option value="completed">{t('sortCompleted')}</option>
@@ -3099,12 +3265,18 @@ export default function KaamApp() {
                   <div
                     key={`${item.id}-${item.display_status}`}
                     onClick={() => setSelectedHistoryItem(item)}
-                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1"
+                    className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition flex items-center justify-between gap-3"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-extrabold text-sm">{item.job_type}</p>
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-extrabold text-sm truncate">{item.job_type}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        📅 {item.work_date || 'Date TBD'}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0 space-y-1">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
                           item.display_status === 'Completed'
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-rose-100 text-rose-800'
@@ -3112,10 +3284,12 @@ export default function KaamApp() {
                       >
                         {item.display_status}
                       </span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                      <span>📅 {item.work_date || 'Date TBD'}</span>
-                      <span className="font-extrabold">₹{item.paid_amount ?? item.pay_per_person ?? 0}</span>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">
+                        ₹{item.paid_amount ?? item.pay_per_person ?? 0}{' '}
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                          • {item.counterparty_name || 'Member'}
+                        </span>
+                      </p>
                     </div>
                   </div>
                 ))
@@ -3126,7 +3300,7 @@ export default function KaamApp() {
 
         {activeBottomTab === 'connect' && (
           <div className="space-y-4">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {t('yourUsernameName')}
@@ -3147,7 +3321,7 @@ export default function KaamApp() {
                   value={connectSearchQuery}
                   onChange={(e) => setConnectSearchQuery(e.target.value)}
                   placeholder={t('searchPeoplePlaceholder')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-950 text-sm outline-none"
                 />
               </div>
 
@@ -3155,8 +3329,9 @@ export default function KaamApp() {
                 <div className="space-y-2 pt-1">
                   {people
                     .filter((p) => {
+                      if (String(p.id) === String(session.user.id)) return false;
                       const q = connectSearchQuery.trim().toLowerCase();
-                      const uname = (p.username || (p.full_name || '').toLowerCase().replace(/\s+/g, '_'));
+                      const uname = p.username || (p.full_name || '').toLowerCase().replace(/\s+/g, '_');
                       return (
                         (p.full_name || '').toLowerCase().includes(q) ||
                         uname.toLowerCase().includes(q) ||
@@ -3168,7 +3343,7 @@ export default function KaamApp() {
                       return (
                         <div
                           key={person.id}
-                          className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                          className="flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950"
                         >
                           <div>
                             <p className="text-xs font-extrabold">{person.full_name || 'User'}</p>
@@ -3178,10 +3353,11 @@ export default function KaamApp() {
                             <button
                               type="button"
                               onClick={() => {
+                                markMessagesAsSeen(String(person.id));
                                 setSelectedChatUser(person);
                                 setShowMessagesModal(true);
                               }}
-                              className="px-2.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                              className="px-2.5 py-1.5 rounded-xl bg-[#EEF2F6] dark:bg-slate-800 text-xs font-bold"
                             >
                               {t('messages')}
                             </button>
@@ -3204,12 +3380,22 @@ export default function KaamApp() {
               )}
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black">{t('messageCentre')}</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-black">{t('messageCentre')}</h3>
+                  {unreadMessagesCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[11px] font-black tabular-nums">
+                      {unreadMessagesCount}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowMessagesModal(true)}
+                  onClick={() => {
+                    markMessagesAsSeen();
+                    setShowMessagesModal(true);
+                  }}
                   className="text-xs font-extrabold text-blue-600 dark:text-sky-400"
                 >
                   {t('openFullScreen')}
@@ -3220,7 +3406,12 @@ export default function KaamApp() {
                 {(() => {
                   const partnersMap = new Map<string, any>();
                   people
-                    .filter((p) => connectedIds.has(p.id) && p.allow_messages !== false)
+                    .filter(
+                      (p) =>
+                        String(p.id) !== String(session.user.id) &&
+                        connectedIds.has(p.id) &&
+                        p.allow_messages !== false
+                    )
                     .forEach((p) => partnersMap.set(String(p.id), p));
                   messages.forEach((m: any) => {
                     const otherId =
@@ -3228,32 +3419,46 @@ export default function KaamApp() {
                     if (!otherId || otherId === session.user.id) return;
                     if (!partnersMap.has(otherId)) {
                       const found = people.find((p) => String(p.id) === otherId);
-                      partnersMap.set(otherId, found || { id: otherId, full_name: `User (${otherId.slice(0, 6)})` });
+                      partnersMap.set(
+                        otherId,
+                        found || { id: otherId, full_name: `User (${otherId.slice(0, 6)})` }
+                      );
                     }
                   });
                   const list = Array.from(partnersMap.values());
                   if (list.length === 0) {
                     return <p className="text-xs text-slate-500">{t('noMessagesYet')}</p>;
                   }
-                  return list.map((p) => (
-                    <button
-                      key={String(p.id)}
-                      type="button"
-                      onClick={() => {
-                        setSelectedChatUser(p);
-                        setShowMessagesModal(true);
-                      }}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left hover:border-blue-500 transition"
-                    >
-                      <span className="text-xs font-extrabold">{p.full_name}</span>
-                      <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
-                    </button>
-                  ));
+                  return list.map((p) => {
+                    const userUnread = getUnreadForUser(String(p.id));
+                    return (
+                      <button
+                        key={String(p.id)}
+                        type="button"
+                        onClick={() => {
+                          markMessagesAsSeen(String(p.id));
+                          setSelectedChatUser(p);
+                          setShowMessagesModal(true);
+                        }}
+                        className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 text-left hover:ring-1 hover:ring-blue-500 transition"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold">{p.full_name}</span>
+                          {userUnread > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black tabular-nums">
+                              {userUnread}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
+                      </button>
+                    );
+                  });
                 })()}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <h3 className="text-sm font-black">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500">
@@ -3265,7 +3470,7 @@ export default function KaamApp() {
                   return (
                     <div
                       key={person.id}
-                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                      className="flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950"
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
@@ -3293,16 +3498,16 @@ export default function KaamApp() {
 
       <nav
         aria-label="Bottom Navigation"
-        className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-lg"
+        className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-lg"
       >
         <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
           <button
             type="button"
             onClick={() => setActiveBottomTab('home')}
-            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
               activeBottomTab === 'home'
                 ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
             <span>🏠</span>
@@ -3312,10 +3517,10 @@ export default function KaamApp() {
           <button
             type="button"
             onClick={() => setActiveBottomTab('your-jobs')}
-            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
               activeBottomTab === 'your-jobs'
                 ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
             <span>📋</span>
@@ -3324,21 +3529,31 @@ export default function KaamApp() {
 
           <button
             type="button"
-            onClick={() => setActiveBottomTab('connect')}
-            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+            onClick={() => {
+              markMessagesAsSeen();
+              setActiveBottomTab('connect');
+            }}
+            className={`relative py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
               activeBottomTab === 'connect'
                 ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
-            <span>💬</span>
+            <span className="relative">
+              💬
+              {unreadMessagesCount > 0 && (
+                <span className="absolute -top-1.5 -right-3 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center tabular-nums">
+                  {unreadMessagesCount}
+                </span>
+              )}
+            </span>
             <span>{t('connect')}</span>
           </button>
 
           <button
             type="button"
             onClick={openProfileHub}
-            className="py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
           >
             <span>👤</span>
             <span>{t('you')}</span>
@@ -3430,6 +3645,17 @@ export default function KaamApp() {
               Location: <strong>{selectedPostedJob.location_name || 'Nearby'}</strong> • Worker:{' '}
               <strong>{selectedPostedJob.worker_name || 'Pending'}</strong>
             </p>
+
+            {buildGoogleMapsDirectionsUrl(selectedPostedJob) && (
+              <a
+                href={buildGoogleMapsDirectionsUrl(selectedPostedJob)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center text-xs font-extrabold"
+              >
+                🗺️ {t('openInMaps')}
+              </a>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <div>
@@ -3533,11 +3759,22 @@ export default function KaamApp() {
               <p><strong>Date:</strong> {selectedHistoryItem.work_date || 'N/A'}</p>
               <p><strong>Time:</strong> {selectedHistoryItem.work_time || 'N/A'}</p>
               <p><strong>Place:</strong> {selectedHistoryItem.location_name || 'N/A'}</p>
-              <p><strong>Completed By:</strong> {selectedHistoryItem.worker_name || 'N/A'}</p>
+              <p><strong>Hirer / Worker:</strong> {selectedHistoryItem.counterparty_name || selectedHistoryItem.worker_name || 'N/A'}</p>
               <p><strong>Pay:</strong> ₹{selectedHistoryItem.paid_amount ?? selectedHistoryItem.pay_per_person ?? 0}</p>
               <p><strong>Payment Mode:</strong> {selectedHistoryItem.payment_method || 'N/A'}</p>
               <p><strong>Description:</strong> {selectedHistoryItem.description || 'N/A'}</p>
             </div>
+
+            {buildGoogleMapsDirectionsUrl(selectedHistoryItem) && (
+              <a
+                href={buildGoogleMapsDirectionsUrl(selectedHistoryItem)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center text-xs font-extrabold"
+              >
+                🗺️ {t('openInMaps')}
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -3565,6 +3802,17 @@ export default function KaamApp() {
               <p><strong>People Needed:</strong> {selectedAvailableJob.people_needed || 1}</p>
               <p><strong>Description:</strong> {selectedAvailableJob.description || 'No description'}</p>
             </div>
+
+            {buildGoogleMapsDirectionsUrl(selectedAvailableJob) && (
+              <a
+                href={buildGoogleMapsDirectionsUrl(selectedAvailableJob)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-center text-xs font-extrabold transition"
+              >
+                🗺️ {t('openInMaps')}
+              </a>
+            )}
 
             {selectedAvailableJob.hirer_id !== session.user.id && (
               <div className="grid grid-cols-2 gap-2 pt-2">
@@ -3600,6 +3848,17 @@ export default function KaamApp() {
               <p><strong>Hirer Name:</strong> {selectedAppliedApp.jobs?.profiles?.full_name}</p>
               <p><strong>Hirer Contact:</strong> {selectedAppliedApp.jobs?.profiles?.phone}</p>
             </div>
+
+            {buildGoogleMapsDirectionsUrl(selectedAppliedApp.jobs) && (
+              <a
+                href={buildGoogleMapsDirectionsUrl(selectedAppliedApp.jobs)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-center text-xs font-extrabold transition"
+              >
+                🗺️ {t('openInMaps')}
+              </a>
+            )}
 
             <div className="flex gap-2 pt-3">
               <button
@@ -3748,6 +4007,7 @@ export default function KaamApp() {
               <button
                 type="button"
                 onClick={() => {
+                  markMessagesAsSeen();
                   setShowMessagesModal(false);
                   setSelectedChatUser(null);
                 }}
@@ -3766,7 +4026,12 @@ export default function KaamApp() {
                   const chatPartnersMap = new Map<string, any>();
 
                   people
-                    .filter((p) => connectedIds.has(p.id) && p.allow_messages !== false)
+                    .filter(
+                      (p) =>
+                        String(p.id) !== String(session.user.id) &&
+                        connectedIds.has(p.id) &&
+                        p.allow_messages !== false
+                    )
                     .forEach((p) => {
                       chatPartnersMap.set(String(p.id), p);
                     });
@@ -3799,11 +4064,15 @@ export default function KaamApp() {
 
                   return chatPartners.map((p) => {
                     const isSelected = String(selectedChatUser?.id) === String(p.id);
+                    const partnerUnread = getUnreadForUser(String(p.id));
                     return (
                       <button
                         key={String(p.id)}
                         type="button"
-                        onClick={() => setSelectedChatUser(p)}
+                        onClick={() => {
+                          markMessagesAsSeen(String(p.id));
+                          setSelectedChatUser(p);
+                        }}
                         className={`w-full flex items-center gap-2.5 text-left px-3 py-2.5 rounded-2xl transition ${
                           isSelected
                             ? 'bg-blue-50 dark:bg-sky-500/15 border border-blue-200 dark:border-sky-500/40'
@@ -3813,10 +4082,15 @@ export default function KaamApp() {
                         <div className="w-8 h-8 shrink-0 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 flex items-center justify-center text-xs font-extrabold">
                           {p.full_name?.[0]?.toUpperCase() || 'U'}
                         </div>
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 flex items-center justify-between gap-2">
                           <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                             {p.full_name}
                           </div>
+                          {partnerUnread > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black tabular-nums">
+                              {partnerUnread}
+                            </span>
+                          )}
                         </div>
                       </button>
                     );
