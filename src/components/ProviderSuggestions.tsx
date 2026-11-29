@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import {
   rankProvidersByAreaAndCategory,
   type ServiceProvider,
 } from '@/lib/providerRanking';
 
-const BASE_CATEGORIES = [
-  'All',
+const DEFAULT_JOB_TYPES = [
+  'Helper',
+  'Driver',
+  'Delivery Partner',
   'Electrician',
   'Plumber',
   'Carpenter',
@@ -16,8 +18,7 @@ const BASE_CATEGORIES = [
   'AC / Appliance Repair',
   'Mason / Mistri',
   'Cleaning',
-  'Driver',
-  'Helper',
+  'Cook / Kitchen Helper',
   'Technician',
 ];
 
@@ -38,11 +39,9 @@ export default function ProviderSuggestions({
   onJobRequestCreated,
   onOpenChatWithProvider,
 }: ProviderSuggestionsProps) {
-  const incomingQuery = (searchQuery ?? initialQuery).trim();
+  const queryText = (searchQuery ?? initialQuery).trim();
 
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
-  const [selectedArea, setSelectedArea] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>(incomingQuery || 'All');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -64,28 +63,6 @@ export default function ProviderSuggestions({
   const [locationName, setLocationName] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [submittingJob, setSubmittingJob] = useState(false);
-
-  useEffect(() => {
-    if (!incomingQuery) {
-      setSelectedCategory('All');
-      return;
-    }
-    const matchedCategory = BASE_CATEGORIES.find(
-      (cat) => cat.toLowerCase() === incomingQuery.toLowerCase()
-    );
-    setSelectedCategory(matchedCategory || incomingQuery);
-  }, [incomingQuery]);
-
-  const categoryOptions = useMemo(() => {
-    const list = [...BASE_CATEGORIES];
-    if (
-      selectedCategory &&
-      !list.some((c) => c.toLowerCase() === selectedCategory.toLowerCase())
-    ) {
-      list.splice(1, 0, selectedCategory);
-    }
-    return list;
-  }, [selectedCategory]);
 
   useEffect(() => {
     let active = true;
@@ -120,10 +97,22 @@ export default function ProviderSuggestions({
     };
   }, [refreshKey]);
 
+  // Match search query against category, area, city, or provider name
+  const filteredProviders = providers.filter((p) => {
+    if (!queryText) return true;
+    const q = queryText.toLowerCase();
+    return (
+      (p.full_name || '').toLowerCase().includes(q) ||
+      (p.category || '').toLowerCase().includes(q) ||
+      (p.area_name || '').toLowerCase().includes(q) ||
+      (p.city || '').toLowerCase().includes(q)
+    );
+  });
+
   const rankedList = rankProvidersByAreaAndCategory(
-    providers,
-    selectedArea,
-    selectedCategory === 'All' ? '' : selectedCategory
+    filteredProviders,
+    queryText,
+    queryText
   );
 
   const openJobModalForProvider = (provider: ServiceProvider) => {
@@ -136,7 +125,7 @@ export default function ProviderSuggestions({
     setWorkDate(new Date().toISOString().split('T')[0]);
     setWorkTime('09:00');
     setDurationHours('4');
-    setLocationName(provider.area_name || selectedArea || '');
+    setLocationName(provider.area_name || queryText || '');
     setJobDescription(`${provider.full_name} ke liye direct job request`);
   };
 
@@ -176,8 +165,12 @@ export default function ProviderSuggestions({
 
   const handleOpenMessageModal = async (provider: ServiceProvider) => {
     setProfileProvider(null);
-    setChatProvider(provider);
+    if (onOpenChatWithProvider) {
+      onOpenChatWithProvider(provider);
+      return;
+    }
 
+    setChatProvider(provider);
     const introMsg = {
       id: 'intro',
       sender: provider.full_name,
@@ -253,41 +246,13 @@ export default function ProviderSuggestions({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-900 p-4 text-white">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs text-neutral-400">Area / Locality</label>
-          <input
-            type="text"
-            value={selectedArea}
-            onChange={(e) => setSelectedArea(e.target.value)}
-            placeholder="Apna area daalein (jaise: Piprali Road)"
-            className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs text-neutral-400">Category</label>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm outline-none focus:border-blue-500"
-          >
-            {categoryOptions.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {loading && <p className="text-sm text-neutral-400">Suggestions load ho rahe hain...</p>}
-      {errorMsg && <p className="text-sm text-red-400">{errorMsg}</p>}
+    <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-white">
+      {loading && <p className="text-xs text-slate-500">Results load ho rahe hain...</p>}
+      {errorMsg && <p className="text-xs text-rose-500">{errorMsg}</p>}
 
       {!loading && !errorMsg && rankedList.length === 0 && (
-        <p className="text-sm text-neutral-400">
-          Is area aur category ke liye abhi koi worker nahi mila.
+        <p className="text-xs text-slate-500">
+          Is search ke liye abhi koi worker nahi mila.
         </p>
       )}
 
@@ -295,7 +260,7 @@ export default function ProviderSuggestions({
         {rankedList.map((item) => (
           <div
             key={item.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3.5 py-3"
           >
             <button
               type="button"
@@ -303,10 +268,10 @@ export default function ProviderSuggestions({
               className="text-left group"
               title="Profile dekhein"
             >
-              <p className="font-medium text-white group-hover:text-sky-400 group-hover:underline">
+              <p className="font-bold text-sm group-hover:text-blue-600 dark:group-hover:text-sky-400 group-hover:underline">
                 {item.full_name}
               </p>
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {item.category} • {item.area_name}
                 {item.city ? `, ${item.city}` : ''}
               </p>
@@ -316,15 +281,15 @@ export default function ProviderSuggestions({
               <button
                 type="button"
                 onClick={() => openJobModalForProvider(item)}
-                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-500"
+                className="rounded-lg bg-blue-600 dark:bg-sky-500 px-3 py-1.5 text-xs font-bold text-white dark:text-slate-950 hover:opacity-95"
               >
-                Post a Job to Him
+                Send Request
               </button>
 
               <button
                 type="button"
                 onClick={() => handleOpenMessageModal(item)}
-                className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-600"
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
               >
                 Message
               </button>
@@ -332,7 +297,7 @@ export default function ProviderSuggestions({
               {item.phone && (
                 <a
                   href={`tel:${item.phone}`}
-                  className="rounded-md bg-neutral-800 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-700"
+                  className="rounded-lg bg-slate-200 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"
                 >
                   Call
                 </a>
@@ -344,11 +309,11 @@ export default function ProviderSuggestions({
 
       {profileProvider && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-700 bg-neutral-900 p-5 text-white shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl space-y-4">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-bold">{profileProvider.full_name}</h3>
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-slate-400">
                   {profileProvider.category} • {profileProvider.area_name}
                   {profileProvider.city ? `, ${profileProvider.city}` : ''}
                 </p>
@@ -356,33 +321,27 @@ export default function ProviderSuggestions({
               <button
                 type="button"
                 onClick={() => setProfileProvider(null)}
-                className="rounded-lg bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300 hover:bg-neutral-700"
+                className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-slate-300"
               >
                 Close
               </button>
             </div>
 
-            <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-3 text-xs space-y-1.5">
+            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs space-y-1.5">
               <p>
-                <span className="text-neutral-400">Kaam / Category:</span>{' '}
+                <span className="text-slate-400">Work / Category:</span>{' '}
                 <span className="font-semibold">{profileProvider.category}</span>
               </p>
               <p>
-                <span className="text-neutral-400">Area / City:</span>{' '}
+                <span className="text-slate-400">Area / City:</span>{' '}
                 <span className="font-semibold">
                   {profileProvider.area_name}
                   {profileProvider.city ? `, ${profileProvider.city}` : ''}
                 </span>
               </p>
               <p>
-                <span className="text-neutral-400">Phone:</span>{' '}
+                <span className="text-slate-400">Phone:</span>{' '}
                 <span className="font-semibold">{profileProvider.phone || 'Not shared'}</span>
-              </p>
-              <p>
-                <span className="text-neutral-400">Priority Status:</span>{' '}
-                <span className="font-semibold text-sky-400">
-                  {profileProvider.has_priority_plan ? 'Priority Active' : 'Standard'}
-                </span>
               </p>
             </div>
 
@@ -390,21 +349,21 @@ export default function ProviderSuggestions({
               <button
                 type="button"
                 onClick={() => openJobModalForProvider(profileProvider)}
-                className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                className="rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white"
               >
-                Post a Job to Him
+                Send Job Request
               </button>
               <button
                 type="button"
                 onClick={() => handleOpenMessageModal(profileProvider)}
-                className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
+                className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white"
               >
                 Message
               </button>
               {profileProvider.phone && (
                 <a
                   href={`tel:${profileProvider.phone}`}
-                  className="rounded-lg bg-neutral-800 px-3.5 py-2 text-xs font-semibold text-neutral-200 hover:bg-neutral-700"
+                  className="rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200"
                 >
                   Call
                 </a>
@@ -418,21 +377,21 @@ export default function ProviderSuggestions({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto">
           <form
             onSubmit={handleSendDirectJobRequest}
-            className="w-full max-w-lg rounded-2xl border border-neutral-700 bg-neutral-900 p-5 text-white shadow-2xl space-y-3"
+            className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl space-y-3"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
               <div>
                 <h3 className="text-base font-bold">
-                  Post a Job to {jobTargetProvider.full_name}
+                  Send Job Request to {jobTargetProvider.full_name}
                 </h3>
-                <p className="text-xs text-neutral-400">
-                  Ye job request seedha {jobTargetProvider.full_name} ke paas jaayegi
+                <p className="text-xs text-slate-400">
+                  Request will stay active for 30 minutes for response or negotiation
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setJobTargetProvider(null)}
-                className="rounded-lg bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300"
+                className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-slate-300"
               >
                 Close
               </button>
@@ -440,106 +399,104 @@ export default function ProviderSuggestions({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Kaam / Job Type</label>
+                <label className="block text-xs text-slate-400 mb-1">Job Type</label>
                 <select
                   value={jobType}
                   onChange={(e) => setJobType(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 >
-                  {categoryOptions
-                    .filter((c) => c !== 'All')
-                    .map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
+                  {DEFAULT_JOB_TYPES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Custom Job Type (Optional)</label>
+                <label className="block text-xs text-slate-400 mb-1">Custom Job Type (Optional)</label>
                 <input
                   type="text"
                   value={customJobType}
                   onChange={(e) => setCustomJobType(e.target.value)}
                   placeholder="e.g. Car Driver"
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">People Needed</label>
+                <label className="block text-xs text-slate-400 mb-1">People Needed</label>
                 <input
                   type="number"
                   min={1}
                   value={peopleNeeded}
                   onChange={(e) => setPeopleNeeded(Number(e.target.value))}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Pay per Person (₹)</label>
+                <label className="block text-xs text-slate-400 mb-1">Pay per Person (₹)</label>
                 <input
                   type="number"
                   value={payPerPerson}
                   onChange={(e) => setPayPerPerson(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Date</label>
+                <label className="block text-xs text-slate-400 mb-1">Date</label>
                 <input
                   type="date"
                   required
                   value={workDate}
                   onChange={(e) => setWorkDate(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Time</label>
+                <label className="block text-xs text-slate-400 mb-1">Time</label>
                 <input
                   type="time"
                   required
                   value={workTime}
                   onChange={(e) => setWorkTime(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Duration (Hours)</label>
+                <label className="block text-xs text-slate-400 mb-1">Duration (Hours)</label>
                 <input
                   type="number"
                   value={durationHours}
                   onChange={(e) => setDurationHours(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs text-neutral-400 mb-1">Area / Location</label>
+                <label className="block text-xs text-slate-400 mb-1">Area / Location</label>
                 <input
                   type="text"
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
-                  placeholder="Civil Lines, Sikar"
-                  className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                  placeholder="Area / Landmark"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs text-neutral-400 mb-1">Job Details / Notes</label>
+              <label className="block text-xs text-slate-400 mb-1">Job Description</label>
               <textarea
                 rows={2}
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Kaam ki details likhein..."
-                className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm"
+                placeholder="Write job details..."
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
               />
             </div>
 
@@ -547,7 +504,7 @@ export default function ProviderSuggestions({
               <button
                 type="button"
                 onClick={() => setJobTargetProvider(null)}
-                className="rounded-lg bg-neutral-800 px-4 py-2 text-xs font-semibold text-neutral-300"
+                className="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300"
               >
                 Cancel
               </button>
@@ -565,31 +522,31 @@ export default function ProviderSuggestions({
 
       {chatProvider && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-neutral-700 bg-neutral-900 p-4 text-white shadow-2xl space-y-3">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-4 text-white shadow-2xl space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <div>
                 <h3 className="text-sm font-bold">{chatProvider.full_name}</h3>
-                <p className="text-[11px] text-neutral-400">
+                <p className="text-[11px] text-slate-400">
                   {chatProvider.category} • {chatProvider.area_name}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setChatProvider(null)}
-                className="rounded-lg bg-neutral-800 px-2.5 py-1 text-xs text-neutral-300"
+                className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-slate-300"
               >
                 Close
               </button>
             </div>
 
-            <div className="max-h-60 overflow-y-auto space-y-2 rounded-xl bg-neutral-950 p-3 border border-neutral-800">
+            <div className="max-h-60 overflow-y-auto space-y-2 rounded-xl bg-slate-950 p-3 border border-slate-800">
               {chatMessages.map((m) => (
                 <div
                   key={m.id}
                   className={`max-w-[82%] rounded-xl px-3 py-2 text-xs ${
                     m.mine
                       ? 'ml-auto bg-blue-600 text-white'
-                      : 'bg-neutral-800 text-neutral-100'
+                      : 'bg-slate-800 text-slate-100'
                   }`}
                 >
                   <p className="text-[10px] opacity-75 mb-0.5">{m.sender}</p>
@@ -603,8 +560,8 @@ export default function ProviderSuggestions({
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="App ke andar message likhein..."
-                className="flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-xs outline-none focus:border-emerald-500"
+                placeholder="Write a message..."
+                className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs outline-none focus:border-emerald-500"
               />
               <button
                 type="submit"

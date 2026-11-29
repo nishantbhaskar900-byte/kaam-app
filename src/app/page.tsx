@@ -20,12 +20,37 @@ const JOB_TYPES = [
   'Technician',
 ];
 
+const MODE_STORAGE_KEY = 'kaam_app_mode_v2';
+
+type AppMode = 'post' | 'find';
+type BottomTab = 'home' | 'your-jobs' | 'connect' | 'you';
+
 type AppNotification = {
   id: string;
   title: string;
   detail: string;
   timestamp: string;
 };
+
+function haversineDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Number((R * c).toFixed(1));
+}
 
 export default function KaamApp() {
   // Auth & Onboarding State
@@ -70,17 +95,21 @@ export default function KaamApp() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [upiQrUrl, setUpiQrUrl] = useState('');
 
-  // Main 3 Tabs: 'stories' (default) | 'post' | 'find'
-  const [activeTab, setActiveTab] = useState<'stories' | 'post' | 'find'>('stories');
+  // Persistent Mode ('post' | 'find') & 4 Bottom Tabs
+  const [activeMode, setActiveMode] = useState<AppMode>('post');
+  const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>('home');
+  const [modeBannerText, setModeBannerText] = useState('');
+
+  // User GPS Location for Distance Calculation
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   // Data Collections
-  const [stories, setStories] = useState<any[]>([]);
-  const [newStoryText, setNewStoryText] = useState('');
   const [people, setPeople] = useState<any[]>([]);
   const [connections, setConnections] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
   const [selectedChatUser, setSelectedChatUser] = useState<any>(null);
   const [chatText, setChatText] = useState('');
+  const [connectSearchQuery, setConnectSearchQuery] = useState('');
 
   // Post Job Form & Hirer Jobs
   const [showPostForm, setShowPostForm] = useState(false);
@@ -94,23 +123,79 @@ export default function KaamApp() {
   const [locationName, setLocationName] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [myPostedJobs, setMyPostedJobs] = useState<any[]>([]);
+  const [allPlatformJobs, setAllPlatformJobs] = useState<any[]>([]);
+  const [allPlatformApps, setAllPlatformApps] = useState<any[]>([]);
   const [selectedPostedJob, setSelectedPostedJob] = useState<any>(null);
   const [editJobDate, setEditJobDate] = useState('');
   const [editJobTime, setEditJobTime] = useState('');
+  const [editJobPay, setEditJobPay] = useState('');
+  const [editJobPeople, setEditJobPeople] = useState('1');
   const [editJobDesc, setEditJobDesc] = useState('');
 
-  // Find Job & Worker Scheduled Jobs
+  // Your Jobs Search & Sorting State
+  const [yourJobsSearch, setYourJobsSearch] = useState('');
+  const [yourJobsSort, setYourJobsSort] = useState<
+    'date_wise' | 'completed_only' | 'cancelled_by_you' | 'auto_cancelled'
+  >('date_wise');
+  const [historySort, setHistorySort] = useState<'date' | 'completed' | 'cancelled'>('date');
+  const [selectedHistoryItem, setSelectedHistoryItem] = useState<any | null>(null);
+
+  // Find Job: Sorting, Schedule & Available Jobs
   const [allJobs, setAllJobs] = useState<any[]>([]);
-  const [sortBy, setSortBy] = useState<'distance' | 'pay' | 'date' | 'period'>('distance');
-  const [showWorkerScheduled, setShowWorkerScheduled] = useState(false);
+  const [findSortBy, setFindSortBy] = useState<
+    'distance' | 'date' | 'pay_high' | 'pay_low'
+  >('distance');
+  const [showWorkerScheduled, setShowWorkerScheduled] = useState(true);
   const [myApplications, setMyApplications] = useState<any[]>([]);
   const [selectedAppliedApp, setSelectedAppliedApp] = useState<any>(null);
+  const [selectedAvailableJob, setSelectedAvailableJob] = useState<any | null>(null);
 
   // Completion, Scanner & Rating Flow
   const [completingApp, setCompletingApp] = useState<any>(null);
   const [paymentChoice, setPaymentChoice] = useState<'cash' | 'online' | null>(null);
   const [hirerPendingPaymentApp, setHirerPendingPaymentApp] = useState<any>(null);
   const [ratingValue, setRatingValue] = useState(5);
+
+  const [notifTimestamp, setNotifTimestamp] = useState('');
+
+  // Restore last active mode on app load
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
+    if (savedMode === 'post' || savedMode === 'find') {
+      setActiveMode(savedMode);
+    }
+  }, []);
+
+  // Request user location when available for distance calculation
+  useEffect(() => {
+    if (typeof window === 'undefined' || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+      },
+      () => {
+        // Fallback distance used when location permission isn't granted
+      },
+      { enableHighAccuracy: false, timeout: 7000 }
+    );
+  }, []);
+
+  const handleToggleAppMode = () => {
+    const nextMode: AppMode = activeMode === 'post' ? 'find' : 'post';
+    setActiveMode(nextMode);
+    setActiveBottomTab('home');
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+    }
+    setModeBannerText(
+      nextMode === 'post' ? 'Switched to Job Post' : 'Switched to Job Find'
+    );
+    window.setTimeout(() => setModeBannerText(''), 1800);
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -173,28 +258,30 @@ export default function KaamApp() {
     const [
       { data: allProfiles },
       { data: allConns },
-      { data: allStories },
       { data: jobsList },
       { data: appsList },
       { data: msgsList },
     ] = await Promise.all([
       supabase.from('profiles').select('*'),
       supabase.from('connections').select('*').or(`requester_id.eq.${userId},receiver_id.eq.${userId}`),
-      supabase.from('stories').select('*, profiles(full_name, avatar_url)').order('created_at', { ascending: false }),
       supabase.from('jobs').select('*, profiles(full_name, phone, rating_avg)').order('created_at', { ascending: false }),
       supabase.from('applications').select('*, jobs(*, profiles(full_name, phone, email)), profiles(full_name, phone, upi_qr_url)'),
       supabase.from('messages').select('*').or(`sender_id.eq.${userId},receiver_id.eq.${userId}`).order('created_at', { ascending: true }),
     ]);
 
+    const fullJobs = jobsList || [];
+    const fullApps = appsList || [];
+
     setPeople((allProfiles || []).filter((p) => p.id !== userId));
     setConnections(allConns || []);
-    setStories(allStories || []);
-    setAllJobs((jobsList || []).filter((j) => j.status === 'open'));
-    setMyPostedJobs((jobsList || []).filter((j) => j.hirer_id === userId));
-    setMyApplications((appsList || []).filter((a) => a.worker_id === userId));
+    setAllPlatformJobs(fullJobs);
+    setAllPlatformApps(fullApps);
+    setAllJobs(fullJobs.filter((j) => j.status === 'open' || j.status === 'active'));
+    setMyPostedJobs(fullJobs.filter((j) => j.hirer_id === userId));
+    setMyApplications(fullApps.filter((a) => a.worker_id === userId));
     setMessages(msgsList || []);
 
-    const pendingHirerApp = (appsList || []).find(
+    const pendingHirerApp = fullApps.find(
       (a) => a.jobs?.hirer_id === userId && a.status === 'completed_pending_payment'
     );
     if (pendingHirerApp) {
@@ -202,12 +289,11 @@ export default function KaamApp() {
     }
   };
 
-  const [notifTimestamp, setNotifTimestamp] = useState('');
+  useEffect(() => {
+    setNotifTimestamp(new Date().toLocaleString());
+  }, [session, profile, myApplications]);
 
-useEffect(() => {
-  setNotifTimestamp(new Date().toLocaleString());
-}, [session, profile, myApplications]);
-  // BUILD LINE-WISE NOTIFICATIONS WITH DATE & TIME
+  // NOTIFICATIONS LIST
   const notificationsList = useMemo<AppNotification[]>(() => {
     const items: AppNotification[] = [];
     const nowLabel = notifTimestamp;
@@ -266,6 +352,28 @@ useEffect(() => {
     myApplications,
     dismissedNotificationIds,
   ]);
+
+  // PEOPLE WHO COMPLETED MY JOB (FOR SUGGESTIONS IN POST HOME & CONNECT)
+  const completedMyJobsPeople = useMemo(() => {
+    if (!session?.user?.id) return [];
+    const userId = session.user.id;
+    const workerIds = new Set<string>();
+
+    allPlatformApps.forEach((app: any) => {
+      const isMyJob =
+        app.jobs?.hirer_id === userId ||
+        myPostedJobs.some((pj: any) => String(pj.id) === String(app.job_id));
+      const isCompleted =
+        app.status === 'paid' ||
+        app.status === 'completed' ||
+        app.status === 'completed_pending_payment';
+      if (isMyJob && isCompleted && app.worker_id && String(app.worker_id) !== String(userId)) {
+        workerIds.add(String(app.worker_id));
+      }
+    });
+
+    return people.filter((p) => workerIds.has(String(p.id)));
+  }, [allPlatformApps, myPostedJobs, people, session]);
 
   // AUTH HANDLERS
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -340,7 +448,6 @@ useEffect(() => {
 
     const { data, error } = await supabase.from('profiles').upsert(payload).select().single();
     if (error) {
-      // Fallback if optional columns aren't in DB table yet
       const basePayload = {
         id: session.user.id,
         full_name: fullName.trim(),
@@ -388,7 +495,6 @@ useEffect(() => {
     if (data) setProfile(data);
   };
 
-  // CONNECTED PEOPLE & STORIES
   const connectedIds = useMemo(() => {
     const ids = new Set<string>();
     if (session?.user?.id) ids.add(session.user.id);
@@ -401,11 +507,6 @@ useEffect(() => {
     return ids;
   }, [connections, session]);
 
-  const visibleStories = useMemo(
-    () => stories.filter((s) => connectedIds.has(s.user_id)),
-    [stories, connectedIds]
-  );
-
   const handleConnect = async (targetUserId: string) => {
     if (!session?.user) return;
     await supabase.from('connections').insert({
@@ -413,17 +514,6 @@ useEffect(() => {
       receiver_id: targetUserId,
       status: 'accepted',
     });
-    loadEverything(session.user.id);
-  };
-
-  const handlePostStory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStoryText.trim() || !session?.user) return;
-    await supabase.from('stories').insert({
-      user_id: session.user.id,
-      content: newStoryText.trim(),
-    });
-    setNewStoryText('');
     loadEverything(session.user.id);
   };
 
@@ -439,7 +529,7 @@ useEffect(() => {
     loadEverything(session.user.id);
   };
 
-  // POST NEW JOB, EDIT & DELETE
+  // POST NEW JOB, EDIT & DELETE / CANCEL
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.user) return;
@@ -455,6 +545,7 @@ useEffect(() => {
       location_name: locationName.trim() || 'Nearby Area',
       distance_km: Number((Math.random() * 6 + 0.5).toFixed(1)),
       description: jobDescription.trim(),
+      status: 'open',
     });
     if (error) return alert(error.message);
     setShowPostForm(false);
@@ -471,6 +562,8 @@ useEffect(() => {
       .update({
         work_date: editJobDate,
         work_time: editJobTime,
+        pay_per_person: Number(editJobPay) || selectedPostedJob.pay_per_person,
+        people_needed: Number(editJobPeople) || selectedPostedJob.people_needed,
         description: editJobDesc,
       })
       .eq('id', selectedPostedJob.id);
@@ -478,21 +571,184 @@ useEffect(() => {
     loadEverything(session.user.id);
   };
 
+  const handleCancelPostedJob = async (jobId: string) => {
+    await supabase.from('jobs').update({ status: 'cancelled' }).eq('id', jobId);
+    setSelectedPostedJob(null);
+    if (session?.user?.id) loadEverything(session.user.id);
+  };
+
   const handleDeleteJob = async (jobId: string) => {
     await supabase.from('jobs').delete().eq('id', jobId);
     setSelectedPostedJob(null);
-    loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id);
   };
 
-  // FIND JOB: SORTING & APPLYING
-  const sortedJobs = useMemo(() => {
-    const list = [...allJobs];
-    if (sortBy === 'distance') return list.sort((a, b) => a.distance_km - b.distance_km);
-    if (sortBy === 'pay') return list.sort((a, b) => b.pay_per_person - a.pay_per_person);
-    if (sortBy === 'date') return list.sort((a, b) => a.work_date.localeCompare(b.work_date));
-    if (sortBy === 'period') return list.sort((a, b) => a.duration_hours - b.duration_hours);
-    return list;
-  }, [allJobs, sortBy]);
+  // YOUR JOBS DATA (ACTIVE VS HISTORY + SEARCH + SORT)
+  const yourJobsSplit = useMemo(() => {
+    const userId = session?.user?.id;
+    const q = yourJobsSearch.trim().toLowerCase();
+
+    const matchesSearch = (item: any) => {
+      if (!q) return true;
+      const haystack = [
+        item.job_type,
+        item.location_name,
+        item.work_date,
+        item.work_time,
+        item.description,
+        item.worker_name,
+        item.profiles?.full_name,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    };
+
+    const userJobs = allPlatformJobs.filter((j: any) => {
+      if (!userId) return false;
+      const isHirer = String(j.hirer_id) === String(userId);
+      const isTargetWorker = String(j.target_provider_id) === String(userId);
+      const isAppliedWorker = myApplications.some((a: any) => String(a.job_id) === String(j.id));
+      return isHirer || isTargetWorker || isAppliedWorker;
+    });
+
+    const activeList: any[] = [];
+    const historyList: any[] = [];
+
+    userJobs.forEach((job: any) => {
+      const relatedApp = allPlatformApps.find((a: any) => String(a.job_id) === String(job.id));
+      const rawStatus = relatedApp?.status || job.status || 'active';
+
+      const normalizedStatus =
+        rawStatus === 'paid' || rawStatus === 'completed' || rawStatus === 'completed_pending_payment'
+          ? 'Completed'
+          : rawStatus === 'auto_cancelled' || rawStatus === 'expired'
+          ? 'Auto-Cancelled'
+          : rawStatus === 'cancelled' || rawStatus === 'rejected'
+          ? 'Cancelled'
+          : rawStatus === 'pending_provider'
+          ? 'Pending'
+          : 'Active';
+
+      const enriched = {
+        ...job,
+        display_status: normalizedStatus,
+        worker_name: relatedApp?.profiles?.full_name || 'Assigned / Pending',
+        payment_method: relatedApp?.payment_method || 'Not recorded',
+        paid_amount: relatedApp?.jobs?.pay_per_person ?? job.pay_per_person ?? 0,
+      };
+
+      if (normalizedStatus === 'Active' || normalizedStatus === 'Pending') {
+        activeList.push(enriched);
+      } else {
+        historyList.push(enriched);
+      }
+    });
+
+    // Also include standalone cancelled/auto_cancelled applications if any
+    myApplications.forEach((app: any) => {
+      if (app.status === 'cancelled' || app.status === 'auto_cancelled') {
+        const alreadyIncluded = historyList.some((h) => String(h.id) === String(app.job_id));
+        if (!alreadyIncluded && app.jobs) {
+          historyList.push({
+            ...app.jobs,
+            display_status: app.status === 'auto_cancelled' ? 'Auto-Cancelled' : 'Cancelled',
+            worker_name: app.profiles?.full_name || 'You',
+            payment_method: app.payment_method || 'N/A',
+            paid_amount: app.jobs?.pay_per_person || 0,
+          });
+        }
+      }
+    });
+
+    let filteredActive = activeList.filter(matchesSearch);
+    if (yourJobsSort === 'completed_only') {
+      filteredActive = historyList.filter((h) => h.display_status === 'Completed' && matchesSearch(h));
+    } else if (yourJobsSort === 'cancelled_by_you') {
+      filteredActive = historyList.filter((h) => h.display_status === 'Cancelled' && matchesSearch(h));
+    } else if (yourJobsSort === 'auto_cancelled') {
+      filteredActive = historyList.filter((h) => h.display_status === 'Auto-Cancelled' && matchesSearch(h));
+    } else {
+      filteredActive = filteredActive.sort((a, b) =>
+        String(a.work_date || '').localeCompare(String(b.work_date || ''))
+      );
+    }
+
+    let filteredHistory = historyList.filter(matchesSearch);
+    if (historySort === 'completed') {
+      filteredHistory = filteredHistory.filter((h) => h.display_status === 'Completed');
+    } else if (historySort === 'cancelled') {
+      filteredHistory = filteredHistory.filter(
+        (h) => h.display_status === 'Cancelled' || h.display_status === 'Auto-Cancelled'
+      );
+    } else {
+      filteredHistory = filteredHistory.sort((a, b) =>
+        String(b.work_date || b.created_at || '').localeCompare(
+          String(a.work_date || a.created_at || '')
+        )
+      );
+    }
+
+    return {
+      activeJobs: filteredActive,
+      historyJobs: filteredHistory,
+    };
+  }, [allPlatformJobs, allPlatformApps, myApplications, session, yourJobsSearch, yourJobsSort, historySort]);
+
+  // WORKER SCHEDULED JOBS (CHRONOLOGICAL: EARLIEST FIRST)
+  const scheduledWorkerApps = useMemo(() => {
+    return myApplications
+      .filter((a) => a.status === 'scheduled')
+      .sort((a, b) => {
+        const dtA = `${a.jobs?.work_date || ''} ${a.jobs?.work_time || ''}`.trim();
+        const dtB = `${b.jobs?.work_date || ''} ${b.jobs?.work_time || ''}`.trim();
+        return dtA.localeCompare(dtB);
+      });
+  }, [myApplications]);
+
+  // AVAILABLE JOBS WITH DISTANCE CALCULATION & SORTING
+  const sortedAvailableJobs = useMemo(() => {
+    const withDistance = allJobs.map((job: any) => {
+      let computedDist = Number(job.distance_km || 2.5);
+      if (
+        userCoords &&
+        typeof job.latitude === 'number' &&
+        typeof job.longitude === 'number'
+      ) {
+        computedDist = haversineDistanceKm(
+          userCoords.lat,
+          userCoords.lng,
+          job.latitude,
+          job.longitude
+        );
+      }
+      return {
+        ...job,
+        computed_distance_km: computedDist,
+      };
+    });
+
+    if (findSortBy === 'distance') {
+      return withDistance.sort((a, b) => a.computed_distance_km - b.computed_distance_km);
+    }
+    if (findSortBy === 'date') {
+      return withDistance.sort((a, b) =>
+        String(a.work_date || '').localeCompare(String(b.work_date || ''))
+      );
+    }
+    if (findSortBy === 'pay_high') {
+      return withDistance.sort(
+        (a, b) => Number(b.pay_per_person || 0) - Number(a.pay_per_person || 0)
+      );
+    }
+    if (findSortBy === 'pay_low') {
+      return withDistance.sort(
+        (a, b) => Number(a.pay_per_person || 0) - Number(b.pay_per_person || 0)
+      );
+    }
+    return withDistance;
+  }, [allJobs, findSortBy, userCoords]);
 
   const handleApplyJob = async (jobId: string) => {
     if (!session?.user) return;
@@ -502,7 +758,8 @@ useEffect(() => {
       status: 'scheduled',
     });
     if (error) return alert('Already applied or unable to apply.');
-    alert('Job added to your Scheduled Jobs!');
+    setSelectedAvailableJob(null);
+    alert('Job added to your Active Jobs & Schedule!');
     loadEverything(session.user.id);
   };
 
@@ -537,10 +794,18 @@ useEffect(() => {
     loadEverything(session.user.id);
   };
 
+  const openProfileHub = () => {
+    syncProfileFormState(profile, session?.user);
+    setProfileSubView('hub');
+    setIsEditingDetails(false);
+    setHasProfileChanges(false);
+    setShowProfileScreen(true);
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white text-blue-600 dark:bg-transparent dark:text-sky-400 font-extrabold text-2xl">
-        NeedHub...
+      <div className="min-h-screen flex items-center justify-center bg-white text-blue-600 dark:bg-slate-950 dark:text-sky-400 font-extrabold text-2xl">
+        Loading...
       </div>
     );
   }
@@ -548,19 +813,19 @@ useEffect(() => {
   // 1. LOGIN / SIGN UP SCREEN
   if (!session) {
     return (
-      <div className="min-h-screen bg-white text-slate-900 dark:bg-transparent dark:text-slate-50 flex flex-col justify-center px-5 py-10">
-        <div className="max-w-md w-full mx-auto bg-slate-50 border border-slate-200 dark:bg-[#0f172a]/90 dark:border-sky-500/20 rounded-3xl p-7 shadow-2xl">
+      <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50 flex flex-col justify-center px-5 py-10">
+        <div className="max-w-md w-full mx-auto bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-3xl p-7 shadow-2xl">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shrink-0">
-              <img src="/needhub-logo.png" alt="NeedHub" className="w-full h-full object-cover rounded-2xl" />
+              <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover rounded-2xl" />
             </div>
             <div>
-              <h1 className="text-2xl font-black tracking-tight">NeedHub</h1>
+              <h1 className="text-2xl font-black tracking-tight">Kaam Connect</h1>
               <p className="text-xs text-slate-600 dark:text-slate-400">Daily Work • Instant Orders • Trusted Network</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 bg-slate-200/80 dark:bg-slate-900/90 p-1 rounded-2xl my-6">
+          <div className="grid grid-cols-2 gap-2 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-2xl my-6">
             <button
               type="button"
               onClick={() => {
@@ -592,45 +857,45 @@ useEffect(() => {
           {!otpSent ? (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Phone Number</label>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Phone Number</label>
                 <input
                   type="tel"
                   placeholder="+91 9876543210"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-sm"
+                  className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
                 />
               </div>
 
               {authMode === 'signup' && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Email ID</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Email ID</label>
                     <input
                       type="email"
                       placeholder="you@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-sm"
+                      className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Password</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Password</label>
                     <input
                       type="password"
                       placeholder="Create a strong password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-sm"
+                      className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
                     />
                   </div>
                 </>
               )}
 
-              {authError && <p className="text-xs text-rose-400 font-semibold">{authError}</p>}
+              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
 
               <button
                 type="submit"
@@ -641,7 +906,7 @@ useEffect(() => {
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-slate-500 dark:text-slate-300">
                 Enter the 6-digit OTP sent to <span className="font-bold text-blue-600 dark:text-sky-400">{phone}</span>
               </p>
               <input
@@ -650,14 +915,14 @@ useEffect(() => {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-center tracking-widest text-lg font-bold"
+                className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-center tracking-widest text-lg font-bold"
               />
-              {authError && <p className="text-xs text-rose-400 font-semibold">{authError}</p>}
+              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
               <button
                 type="submit"
                 className="w-full py-3.5 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-sm"
               >
-                Verify OTP & Enter NeedHub
+                Verify OTP & Continue
               </button>
               <button
                 type="button"
@@ -679,13 +944,12 @@ useEffect(() => {
     ? new Date(profile.created_at).toLocaleString('en-US', { month: 'long', year: 'numeric' })
     : 'November 2026';
 
-  // 2. PROFILE SCREEN (First-Time Basic Setup | Profile Hub | Full Profile Details | Rating)
+  // 2. PROFILE / "YOU" SCREEN (First-Time Setup | Profile Hub | Full Profile Details | Rating)
   if (showProfileScreen) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-5">
         {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
 
-        {/* HIDDEN INPUTS FOR CIRCULAR PHOTO PICKER & QR */}
         <input
           ref={galleryInputRef}
           type="file"
@@ -744,13 +1008,12 @@ useEffect(() => {
           }}
         />
 
-        {/* FIRST-TIME MINIMAL BASIC SETUP */}
         {isFirstTimeSetup ? (
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-5">
             <div>
               <h2 className="text-xl font-black">Create Your Profile</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Enter basic details to get started. More details can be added later from Profile.
+                Enter basic details to get started. More details can be added later from You.
               </p>
             </div>
 
@@ -811,9 +1074,7 @@ useEffect(() => {
             </form>
           </div>
         ) : profileSubView === 'hub' ? (
-          /* PROFILE HUB (Photo 1 Layout: Circle + Change Language, Name & Phone Row, My Rating, Work Card, Settings, Privacy, Refer, About Us, Log Out) */
           <div className="max-w-md mx-auto space-y-4">
-            {/* TOP BAR: Circular Profile Picture (Left) + Change Language (Right) */}
             <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm relative">
               <div className="flex items-center gap-3">
                 <button
@@ -830,7 +1091,7 @@ useEffect(() => {
                     </span>
                   )}
                 </button>
-                <span className="text-lg font-black">Profile</span>
+                <span className="text-lg font-black">You</span>
               </div>
 
               <button
@@ -875,7 +1136,6 @@ useEffect(() => {
               )}
             </div>
 
-            {/* NAME & PHONE CARD (No profile picture on left of name; clicking opens Photo 2 full profile details) */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
               <button
                 type="button"
@@ -901,7 +1161,6 @@ useEffect(() => {
                 <span className="text-slate-400 font-bold text-base">&gt;</span>
               </button>
 
-              {/* MY RATING ROW */}
               <button
                 type="button"
                 onClick={() => setProfileSubView('rating')}
@@ -915,7 +1174,6 @@ useEffect(() => {
               </button>
             </div>
 
-            {/* MENU OPTIONS FROM THREE DOTS (Register Work Card, Settings, Privacy & Security, Refer, About Us, Log Out) */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden text-sm font-bold">
               <button
                 type="button"
@@ -984,7 +1242,6 @@ useEffect(() => {
             </button>
           </div>
         ) : profileSubView === 'rating' ? (
-          /* MY RATING VIEW */
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between">
               <button
@@ -1006,7 +1263,6 @@ useEffect(() => {
             </div>
           </div>
         ) : (
-          /* FULL PROFILE DETAILS VIEW & EDIT (Photo 2 Layout + Edit Button at Last + Save Only When Edited) */
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
@@ -1023,7 +1279,7 @@ useEffect(() => {
                 >
                   ←
                 </button>
-                <h2 className="text-lg font-black">Profile</h2>
+                <h2 className="text-lg font-black">Profile Details</h2>
               </div>
               <button
                 type="button"
@@ -1041,7 +1297,6 @@ useEffect(() => {
                     <p className="text-xs text-slate-500 dark:text-slate-400">Name</p>
                     <p className="font-bold">{profile?.full_name || fullName}</p>
                   </div>
-                  <span className="text-slate-400">&gt;</span>
                 </div>
 
                 <div className="py-3 flex items-center justify-between">
@@ -1060,7 +1315,6 @@ useEffect(() => {
                       <p className="text-xs font-bold text-rose-600">Required</p>
                     )}
                   </div>
-                  <span className="text-slate-400">&gt;</span>
                 </div>
 
                 <div className="py-3 flex items-center justify-between">
@@ -1079,7 +1333,6 @@ useEffect(() => {
                       <p className="text-xs font-bold text-rose-600">Required</p>
                     )}
                   </div>
-                  <span className="text-slate-400">&gt;</span>
                 </div>
 
                 <div className="py-3 flex items-center justify-between">
@@ -1261,7 +1514,6 @@ useEffect(() => {
           </div>
         )}
 
-        {/* REGISTER WORK CARD MODAL */}
         {showRegisterWorkCard && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
             <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
@@ -1295,179 +1547,86 @@ useEffect(() => {
     );
   }
 
-  // 3. MAIN KAAM APPLICATION
+  // 3. MAIN APPLICATION SHELL
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white pb-24">
       {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
 
-      {/* TOP HEADER BAR: Profile Tab (Left) | NeedHub Logo (Center) | Messages + Notification Bell (Right) */}
-      <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => {
-            syncProfileFormState(profile, session.user);
-            setProfileSubView('hub');
-            setIsEditingDetails(false);
-            setHasProfileChanges(false);
-            setShowProfileScreen(true);
-          }}
-          title="Open Profile"
-          className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-        >
-          {profile?.avatar_url ? (
-            <img
-              src={profile.avatar_url}
-              alt={profile.full_name}
-              className="w-7 h-7 rounded-full object-cover border border-blue-600 dark:border-sky-400"
-            />
-          ) : (
-            <div className="w-7 h-7 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-xs flex items-center justify-center">
-              {profile?.full_name?.[0]?.toUpperCase() || 'P'}
-            </div>
-          )}
-          <span className="text-xs font-extrabold max-w-[90px] truncate">
-            {profile?.full_name || 'Profile'}
-          </span>
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          <img src="/needhub-logo.png" alt="NeedHub" className="w-7 h-7 rounded-lg object-cover" />
-          <span className="font-black text-lg tracking-tight">NeedHub</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowMessagesModal(true)}
-            className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
-          >
-            💬 Messages
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedNotification(null);
-              setShowNotificationsModal(true);
-            }}
-            aria-label="Notifications"
-            className="relative w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 font-bold text-base flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition"
-          >
-            <span>🔔</span>
-            {notificationsList.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black flex items-center justify-center">
-                {notificationsList.length}
+      {/* TOP HEADER: Centered Logo Mode Switcher + Utility Row (Left: Three Lines | Right: Notifications) */}
+      <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-3 pb-2.5 shadow-xs">
+        <div className="max-w-2xl mx-auto space-y-2">
+          {/* Top Center Logo: Tap to toggle Job Post <-> Job Find (persists across reloads) */}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={handleToggleAppMode}
+              title="Tap to switch between Job Post and Job Find"
+              className="flex flex-col items-center gap-1 group cursor-pointer focus:outline-none"
+            >
+              <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shadow-sm ring-2 ring-blue-500/20 dark:ring-sky-400/30 group-hover:scale-105 transition">
+                <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover" />
+              </div>
+              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+                {activeMode === 'post' ? 'Job Post' : 'Job Find'} • Tap to Switch
               </span>
-            )}
-          </button>
-        </div>
-      </header>
+            </button>
+          </div>
 
-      {/* 3 MAIN OPTIONS NAVIGATION */}
-      <nav className="max-w-2xl mx-auto px-4 pt-3">
-        <div className="grid grid-cols-3 gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
-          <button
-            onClick={() => setActiveTab('stories')}
-            className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-              activeTab === 'stories' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            <span className="inline-flex items-center justify-center gap-1.5">
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-              </svg>
-              <span>Home</span>
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('post')}
-            className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-              activeTab === 'post' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Post Job
-          </button>
-          <button
-            onClick={() => setActiveTab('find')}
-            className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-              activeTab === 'find' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            Find Job & People
-          </button>
+          {/* Row Below Logo: Left = Three Lines (Menu/Profile Hub) | Right = Notifications Bell */}
+          <div className="flex items-center justify-between pt-0.5">
+            <button
+              type="button"
+              onClick={openProfileHub}
+              aria-label="Open Profile Menu"
+              className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-base font-black transition"
+            >
+              ☰
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedNotification(null);
+                setShowNotificationsModal(true);
+              }}
+              aria-label="Notifications"
+              className="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-base transition"
+            >
+              <span>🔔</span>
+              {notificationsList.length > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black flex items-center justify-center">
+                  {notificationsList.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
-      </nav>
+
+        {modeBannerText && (
+          <div className="max-w-2xl mx-auto mt-2 text-center text-xs font-extrabold text-blue-700 dark:text-sky-300 bg-blue-50 dark:bg-sky-950/50 border border-blue-200 dark:border-sky-500/30 rounded-xl py-1">
+            {modeBannerText}
+          </div>
+        )}
+      </header>
 
       {/* MAIN CONTENT BODY */}
       <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
-        {activeTab === 'stories' && (
-          <div className="space-y-4">
-            <form
-              onSubmit={handlePostStory}
-              className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3"
-            >
-              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-600">
-                Share Daily Work Update / Story
-              </p>
-              <textarea
-                rows={2}
-                value={newStoryText}
-                onChange={(e) => setNewStoryText(e.target.value)}
-                placeholder="Share what work you completed today or availability..."
-                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
-              >
-                Post Story
-              </button>
-            </form>
-
-            <div className="space-y-3">
-              <h3 className="text-sm font-extrabold">Stories From Your Connections</h3>
-              {visibleStories.length === 0 ? (
-                <p className="text-xs text-slate-500 bg-white dark:bg-slate-900 p-4 rounded-2xl">
-                  No stories yet. Connect with people in &ldquo;Find Job & People&rdquo; to see their updates!
-                </p>
-              ) : (
-                visibleStories.map((story) => (
-                  <div
-                    key={story.id}
-                    className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800"
-                  >
-                    <div className="flex items-center gap-2.5 mb-2">
-                      <div className="w-8 h-8 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-bold text-xs flex items-center justify-center">
-                        {story.profiles?.full_name?.[0] || 'U'}
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold">{story.profiles?.full_name || 'NeedHub Member'}</p>
-                        <p className="text-[11px] text-slate-400">
-                          {new Date(story.created_at).toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-200">{story.content}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'post' && (
+        {/* TAB 1: HOME (DIFFERENT FOR JOB POST VS JOB FIND) */}
+        {activeBottomTab === 'home' && activeMode === 'post' && (
           <div className="space-y-4">
             <button
+              type="button"
               onClick={() => setShowPostForm((prev) => !prev)}
               className="w-full py-4 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm shadow-md"
             >
               {showPostForm ? '✕ Close Post New Job Form' : '+ Post New Job'}
             </button>
 
+            {/* Clean Search Box (Label: Search, no category chips below) */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="post-job-search" className="text-xs font-extrabold">
-                  Search Work Type / Area
+                <label htmlFor="post-search-input" className="text-xs font-extrabold">
+                  Search
                 </label>
                 {postSearchQuery && (
                   <button
@@ -1480,29 +1639,14 @@ useEffect(() => {
                 )}
               </div>
               <input
-                id="post-job-search"
+                id="post-search-input"
                 type="text"
                 value={postSearchQuery}
                 onChange={(e) => setPostSearchQuery(e.target.value)}
-                placeholder="Search by job type or area (e.g. Electrician, Plumber, Piprali Road)..."
+                placeholder="Search..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none focus:border-blue-600 dark:focus:border-sky-400"
               />
-              <div className="flex gap-1.5 flex-wrap pt-0.5">
-                {['Electrician', 'Plumber', 'Helper', 'Driver', 'Technician'].map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => setPostSearchQuery(chip)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${
-                      postSearchQuery.toLowerCase() === chip.toLowerCase()
-                        ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
+
               {postSearchQuery.trim() && (
                 <div className="pt-2">
                   <ProviderSuggestions
@@ -1641,52 +1785,55 @@ useEffect(() => {
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-sm"
+                  className="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-sm"
                 >
                   Publish Job Now
                 </button>
               </form>
             )}
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-extrabold">Your Scheduled Jobs (Posted by You)</h3>
-              {myPostedJobs.length === 0 ? (
-                <p className="text-xs text-slate-500 bg-white dark:bg-slate-900 p-4 rounded-2xl">
-                  You haven&apos;t posted any jobs yet.
+            {/* Suggestions at Bottom of Home: People Who Completed Your Job */}
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-extrabold">Suggestions</h3>
+              {completedMyJobsPeople.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  People who complete your jobs will appear here as suggestions to connect.
                 </p>
               ) : (
-                myPostedJobs.map((job) => (
-                  <div
-                    key={job.id}
-                    onClick={() => {
-                      setSelectedPostedJob(job);
-                      setEditJobDate(job.work_date);
-                      setEditJobTime(job.work_time);
-                      setEditJobDesc(job.description);
-                    }}
-                    className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-600 dark:hover:border-sky-400"
-                  >
-                    <div className="flex justify-between items-start">
+                completedMyJobsPeople.map((person) => {
+                  const isConnected = connectedIds.has(person.id);
+                  return (
+                    <div
+                      key={person.id}
+                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    >
                       <div>
-                        <p className="font-extrabold text-sm">{job.job_type}</p>
-                        <p className="text-xs text-slate-500">
-                          {job.work_date} at {job.work_time} • {job.people_needed} person(s)
-                        </p>
+                        <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
+                        <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-extrabold text-xs">
-                        ₹{job.pay_per_person}/person
-                      </span>
+                      {isConnected ? (
+                        <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleConnect(person.id)}
+                          className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
+                        >
+                          + Connect
+                        </button>
+                      )}
                     </div>
-                    <p className="text-xs text-slate-500 mt-2">Tap to edit date, time, description or delete</p>
-                  </div>
-                ))
+                  );
+                })
               )}
-            </div>
+            </section>
           </div>
         )}
 
-        {activeTab === 'find' && (
+        {/* TAB 1: HOME IN JOB FIND MODE */}
+        {activeBottomTab === 'home' && activeMode === 'find' && (
           <div className="space-y-4">
+            {/* 1. Direct Job Requests (30-min timer, Negotiate, Auto-expiry to History) */}
             <WorkerJobRequestsPanel
               currentUserId={session?.user?.id}
               refreshKey={providerRefreshKey}
@@ -1694,137 +1841,448 @@ useEffect(() => {
                 setProviderRefreshKey((k) => k + 1);
                 if (session?.user?.id) loadEverything(session.user.id);
               }}
+              onOpenChat={(targetUser, prefill) => {
+                setSelectedChatUser(targetUser);
+                if (prefill) setChatText(prefill);
+                setShowMessagesModal(true);
+              }}
             />
 
-            <button
-              onClick={() => setShowWorkerScheduled((prev) => !prev)}
-              className="w-full py-3.5 px-4 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-extrabold text-xs flex items-center justify-between"
-            >
-              <span>📅 Scheduled Jobs (Your Applied Jobs: {myApplications.filter((a) => a.status === 'scheduled').length})</span>
-              <span>{showWorkerScheduled ? 'Hide ▲' : 'Open ▼'}</span>
-            </button>
+            {/* 2. Active Jobs & Schedule (Chronological: Earliest first, Open/Close toggle) */}
+            <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowWorkerScheduled((prev) => !prev)}
+                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black flex items-center justify-between"
+              >
+                <span>Active Jobs & Schedule ({scheduledWorkerApps.length})</span>
+                <span>{showWorkerScheduled ? 'Close ▲' : 'Open ▼'}</span>
+              </button>
 
-            {showWorkerScheduled && (
-              <div className="space-y-2.5 bg-amber-50/70 dark:bg-slate-900/80 p-3 rounded-2xl border border-amber-200 dark:border-slate-800">
-                {myApplications.filter((a) => a.status === 'scheduled').length === 0 ? (
-                  <p className="text-xs text-slate-500">No active scheduled jobs.</p>
-                ) : (
-                  myApplications
-                    .filter((a) => a.status === 'scheduled')
-                    .map((app) => (
+              {showWorkerScheduled && (
+                <div className="space-y-2 pt-1">
+                  {scheduledWorkerApps.length === 0 ? (
+                    <p className="text-xs text-slate-500 py-2">No active scheduled jobs.</p>
+                  ) : (
+                    scheduledWorkerApps.map((app) => (
                       <div
                         key={app.id}
                         onClick={() => setSelectedAppliedApp(app)}
-                        className="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"
+                        className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition"
                       >
-                        <div className="flex justify-between">
-                          <p className="font-bold text-sm">{app.jobs?.job_type}</p>
-                          <p className="font-extrabold text-xs text-emerald-600">₹{app.jobs?.pay_per_person}</p>
+                        <div className="flex items-center justify-between">
+                          <p className="font-extrabold text-sm">{app.jobs?.job_type || 'Job'}</p>
+                          <p className="font-black text-xs text-emerald-600">
+                            ₹{app.jobs?.pay_per_person || 0}
+                          </p>
                         </div>
-                        <p className="text-xs text-slate-500">
-                          {app.jobs?.work_date} • {app.jobs?.work_time} • {app.jobs?.location_name}
-                        </p>
-                        <p className="text-[11px] text-amber-600 font-bold mt-1">
-                          Tap for full details, Complete Job, or Cancel
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          📅 {app.jobs?.work_date || 'Date TBD'} • {app.jobs?.work_time || ''} •{' '}
+                          {app.jobs?.location_name || 'Nearby'}
                         </p>
                       </div>
                     ))
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
+            </section>
 
-            <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-extrabold">Sort By:</span>
-              <div className="flex gap-1.5 flex-wrap">
-                {[
-                  { id: 'distance', label: 'Distance' },
-                  { id: 'pay', label: 'Pay' },
-                  { id: 'date', label: 'Date of Work' },
-                  { id: 'period', label: 'Time Period' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setSortBy(opt.id as any)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold ${
-                      sortBy === opt.id
-                        ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+            {/* 3. Available Jobs + Sort Right Below Heading */}
+            <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div>
+                <h2 className="text-base font-black">Available Jobs</h2>
+                <div className="flex justify-end mt-1.5">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-extrabold">
+                    <span>Sort:</span>
+                    <select
+                      value={findSortBy}
+                      onChange={(e) => setFindSortBy(e.target.value as any)}
+                      className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold outline-none"
+                    >
+                      <option value="distance">Distance from you</option>
+                      <option value="date">Date</option>
+                      <option value="pay_high">Pay: High to Low</option>
+                      <option value="pay_low">Pay: Low to High</option>
+                    </select>
+                  </label>
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-3">
-              <h3 className="text-sm font-extrabold">Available Daily Jobs</h3>
-              {sortedJobs.map((job) => (
-                <div
-                  key={job.id}
-                  className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-black text-base">{job.job_type}</h4>
-                      <p className="text-xs text-slate-500">
-                        📍 {job.location_name} ({job.distance_km} km) • ⏱ {job.duration_hours} hrs
+              {sortedAvailableJobs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-4">No available jobs nearby right now.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {sortedAvailableJobs.map((job: any) => (
+                    <div
+                      key={job.id}
+                      onClick={() => setSelectedAvailableJob(job)}
+                      className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-extrabold text-sm">
+                            {job.profiles?.full_name || 'Hirer'} • {job.job_type}
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            📍 {job.computed_distance_km} km away • 📅 {job.work_date || 'Date TBD'}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-black text-xs shrink-0">
+                          ₹{job.pay_per_person || 0}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+                        {job.description || 'No description'}
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-black text-xs">
-                      ₹{job.pay_per_person}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{job.description}</p>
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="text-[11px] text-slate-400">
-                      📅 {job.work_date} at {job.work_time} • {job.people_needed} needed
-                    </span>
-                    {job.hirer_id !== session.user.id && (
-                      <button
-                        onClick={() => handleApplyJob(job.id)}
-                        className="px-4 py-2 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
-                      >
-                        Accept / Apply
-                      </button>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 2: YOUR JOBS (SAME SYSTEM FOR BOTH JOB POST & JOB FIND) */}
+        {activeBottomTab === 'your-jobs' && (
+          <div className="space-y-4">
+            {/* Search by Date, Time, Place, or Name */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <label htmlFor="your-jobs-search" className="block text-xs font-extrabold">
+                Search Jobs (Date, Time, Place, Name)
+              </label>
+              <input
+                id="your-jobs-search"
+                type="text"
+                value={yourJobsSearch}
+                onChange={(e) => setYourJobsSearch(e.target.value)}
+                placeholder="Search by date, time, place, or job/person name..."
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
+              />
+
+              {/* Sort Options */}
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-xs font-extrabold">Sort:</span>
+                <select
+                  value={yourJobsSort}
+                  onChange={(e) => setYourJobsSort(e.target.value as any)}
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold"
+                >
+                  <option value="date_wise">Date Wise</option>
+                  <option value="completed_only">Completed</option>
+                  <option value="cancelled_by_you">Cancelled by You</option>
+                  <option value="auto_cancelled">Auto-Cancelled</option>
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-2.5 pt-2">
-              <h3 className="text-sm font-extrabold">People on Kaam (Connect for Stories & Chat)</h3>
-              {people.map((person) => {
-                const isConnected = connectedIds.has(person.id);
-                return (
+            {/* Active Jobs List (Date Wise, Stays Active While Pending, Moves to History on Completion) */}
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-black">Active Jobs</h3>
+              {yourJobsSplit.activeJobs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-3">No matching active jobs.</p>
+              ) : (
+                yourJobsSplit.activeJobs.map((job: any) => (
                   <div
-                    key={person.id}
-                    className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between"
+                    key={job.id}
+                    onClick={() => {
+                      setSelectedPostedJob(job);
+                      setEditJobDate(job.work_date || '');
+                      setEditJobTime(job.work_time || '09:00');
+                      setEditJobPay(String(job.pay_per_person || 0));
+                      setEditJobPeople(String(job.people_needed || 1));
+                      setEditJobDesc(job.description || '');
+                    }}
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1"
                   >
-                    <div>
-                      <p className="font-bold text-sm">{person.full_name || 'Kaam User'}</p>
-                      <p className="text-xs text-slate-400">{person.phone}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-extrabold text-sm">{job.job_type}</p>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-800">
+                        {job.display_status}
+                      </span>
                     </div>
-                    {isConnected ? (
-                      <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
-                    ) : (
-                      <button
-                        onClick={() => handleConnect(person.id)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold"
-                      >
-                        + Connect
-                      </button>
-                    )}
+                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                      <span>📅 {job.work_date || 'Date TBD'} • {job.work_time || ''}</span>
+                      <span className="font-extrabold text-emerald-600">₹{job.pay_per_person || 0}</span>
+                    </div>
                   </div>
-                );
-              })}
+                ))
+              )}
+            </section>
+
+            {/* History Section (Completed & Cancelled + Sort) */}
+            <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-black">History</h3>
+                <select
+                  value={historySort}
+                  onChange={(e) => setHistorySort(e.target.value as any)}
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold"
+                >
+                  <option value="date">Sort: Date</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+
+              {yourJobsSplit.historyJobs.length === 0 ? (
+                <p className="text-xs text-slate-500 py-3">No completed or cancelled jobs in history yet.</p>
+              ) : (
+                yourJobsSplit.historyJobs.map((item: any) => (
+                  <div
+                    key={`${item.id}-${item.display_status}`}
+                    onClick={() => setSelectedHistoryItem(item)}
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-blue-500 transition space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-extrabold text-sm">{item.job_type}</p>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                          item.display_status === 'Completed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {item.display_status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                      <span>📅 {item.work_date || 'Date TBD'}</span>
+                      <span className="font-extrabold">₹{item.paid_amount ?? item.pay_per_person ?? 0}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* TAB 3: CONNECT (USERNAME + SEARCH + MESSAGE CENTRE + SUGGESTIONS) */}
+        {activeBottomTab === 'connect' && (
+          <div className="space-y-4">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Your Username / Name
+                </p>
+                <p className="text-base font-black">
+                  @{profile?.username || (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')} •{' '}
+                  {profile?.full_name || 'Member'}
+                </p>
+              </div>
+
+              <div>
+                <label htmlFor="connect-search" className="block text-xs font-extrabold mb-1">
+                  Search People (Name, Username, Mobile Number)
+                </label>
+                <input
+                  id="connect-search"
+                  type="text"
+                  value={connectSearchQuery}
+                  onChange={(e) => setConnectSearchQuery(e.target.value)}
+                  placeholder="Search by name, username, or phone..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
+                />
+              </div>
+
+              {connectSearchQuery.trim() && (
+                <div className="space-y-2 pt-1">
+                  {people
+                    .filter((p) => {
+                      const q = connectSearchQuery.trim().toLowerCase();
+                      const uname = (p.username || (p.full_name || '').toLowerCase().replace(/\s+/g, '_'));
+                      return (
+                        (p.full_name || '').toLowerCase().includes(q) ||
+                        uname.toLowerCase().includes(q) ||
+                        (p.phone || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((person) => {
+                      const isConnected = connectedIds.has(person.id);
+                      return (
+                        <div
+                          key={person.id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                        >
+                          <div>
+                            <p className="text-xs font-extrabold">{person.full_name || 'User'}</p>
+                            <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedChatUser(person);
+                                setShowMessagesModal(true);
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                            >
+                              Message
+                            </button>
+                            {isConnected ? (
+                              <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleConnect(person.id)}
+                                className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
+                              >
+                                + Connect
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            {/* Message Centre */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black">Message Centre</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowMessagesModal(true)}
+                  className="text-xs font-extrabold text-blue-600 dark:text-sky-400"
+                >
+                  Open Full Screen
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {(() => {
+                  const partnersMap = new Map<string, any>();
+                  people
+                    .filter((p) => connectedIds.has(p.id) && p.allow_messages !== false)
+                    .forEach((p) => partnersMap.set(String(p.id), p));
+                  messages.forEach((m: any) => {
+                    const otherId =
+                      m.sender_id === session.user.id ? String(m.receiver_id) : String(m.sender_id);
+                    if (!otherId || otherId === session.user.id) return;
+                    if (!partnersMap.has(otherId)) {
+                      const found = people.find((p) => String(p.id) === otherId);
+                      partnersMap.set(otherId, found || { id: otherId, full_name: `User (${otherId.slice(0, 6)})` });
+                    }
+                  });
+                  const list = Array.from(partnersMap.values());
+                  if (list.length === 0) {
+                    return <p className="text-xs text-slate-500">No messages yet.</p>;
+                  }
+                  return list.map((p) => (
+                    <button
+                      key={String(p.id)}
+                      type="button"
+                      onClick={() => {
+                        setSelectedChatUser(p);
+                        setShowMessagesModal(true);
+                      }}
+                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left hover:border-blue-500 transition"
+                    >
+                      <span className="text-xs font-extrabold">{p.full_name}</span>
+                      <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
+                    </button>
+                  ));
+                })()}
+              </div>
+            </div>
+
+            {/* Suggestions Below Messages: People Who Completed Your Job */}
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-black">Suggestions</h3>
+              {completedMyJobsPeople.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  People who complete your jobs will appear here to connect.
+                </p>
+              ) : (
+                completedMyJobsPeople.map((person) => {
+                  const isConnected = connectedIds.has(person.id);
+                  return (
+                    <div
+                      key={person.id}
+                      className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+                    >
+                      <div>
+                        <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
+                        <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
+                      </div>
+                      {isConnected ? (
+                        <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleConnect(person.id)}
+                          className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
+                        >
+                          + Connect
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         )}
       </main>
 
-      {/* NOTIFICATIONS MODAL (Line-wise with Date & Time + Click to Delete) */}
+      {/* BOTTOM 4-TAB BAR: Home | Your Jobs | Connect | You */}
+      <nav
+        aria-label="Bottom Navigation"
+        className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-lg"
+      >
+        <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('home')}
+            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              activeBottomTab === 'home'
+                ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>🏠</span>
+            <span>Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('your-jobs')}
+            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              activeBottomTab === 'your-jobs'
+                ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>📋</span>
+            <span>Your Jobs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('connect')}
+            className={`py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              activeBottomTab === 'connect'
+                ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>💬</span>
+            <span>Connect</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openProfileHub}
+            className="py-2 rounded-xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          >
+            <span>👤</span>
+            <span>You</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* NOTIFICATIONS MODAL */}
       {showNotificationsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
@@ -1887,32 +2345,65 @@ useEffect(() => {
         </div>
       )}
 
-      {/* MODAL: HIRER EDIT / DELETE POSTED JOB */}
+      {/* MODAL: ACTIVE JOB DETAILS & EDIT / NEGOTIATE / CANCEL */}
       {selectedPostedJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
           <form
             onSubmit={handleUpdateJob}
-            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4"
+            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3"
           >
-            <h3 className="font-black text-lg">Edit Job: {selectedPostedJob.job_type}</h3>
-            <div>
-              <label className="block text-xs font-bold mb-1">Date</label>
-              <input
-                type="date"
-                value={editJobDate}
-                onChange={(e) => setEditJobDate(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
-              />
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-lg">{selectedPostedJob.job_type}</h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-800">
+                {selectedPostedJob.display_status || 'Active'}
+              </span>
             </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Time</label>
-              <input
-                type="time"
-                value={editJobTime}
-                onChange={(e) => setEditJobTime(e.target.value)}
-                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
-              />
+
+            <p className="text-xs text-slate-500">
+              Location: <strong>{selectedPostedJob.location_name || 'Nearby'}</strong> • Worker:{' '}
+              <strong>{selectedPostedJob.worker_name || 'Pending'}</strong>
+            </p>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-xs font-bold mb-1">Date</label>
+                <input
+                  type="date"
+                  value={editJobDate}
+                  onChange={(e) => setEditJobDate(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Time</label>
+                <input
+                  type="time"
+                  value={editJobTime}
+                  onChange={(e) => setEditJobTime(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Pay (₹)</label>
+                <input
+                  type="number"
+                  value={editJobPay}
+                  onChange={(e) => setEditJobPay(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">People Needed</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={editJobPeople}
+                  onChange={(e) => setEditJobPeople(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                />
+              </div>
             </div>
+
             <div>
               <label className="block text-xs font-bold mb-1">Description</label>
               <textarea
@@ -1922,24 +2413,32 @@ useEffect(() => {
                 className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
               />
             </div>
-            <div className="flex gap-2">
+
+            <div className="flex flex-wrap gap-2 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-3 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
               >
-                Save Changes
+                Save Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCancelPostedJob(selectedPostedJob.id)}
+                className="px-3.5 py-2.5 rounded-xl bg-amber-600 text-white font-extrabold text-xs"
+              >
+                Cancel Job
               </button>
               <button
                 type="button"
                 onClick={() => handleDeleteJob(selectedPostedJob.id)}
-                className="px-4 py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
+                className="px-3.5 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
               >
-                Delete Job
+                Delete
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedPostedJob(null)}
-                className="px-3 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                className="px-3 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
                 Close
               </button>
@@ -1948,7 +2447,83 @@ useEffect(() => {
         </div>
       )}
 
-      {/* MODAL: WORKER APPLIED JOB FULL DETAILS */}
+      {/* MODAL: HISTORY ITEM FULL INFORMATION */}
+      {selectedHistoryItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-lg">{selectedHistoryItem.job_type}</h3>
+              <button
+                type="button"
+                onClick={() => setSelectedHistoryItem(null)}
+                className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+              <p><strong>Status:</strong> {selectedHistoryItem.display_status}</p>
+              <p><strong>Date:</strong> {selectedHistoryItem.work_date || 'N/A'}</p>
+              <p><strong>Time:</strong> {selectedHistoryItem.work_time || 'N/A'}</p>
+              <p><strong>Place:</strong> {selectedHistoryItem.location_name || 'N/A'}</p>
+              <p><strong>Completed By:</strong> {selectedHistoryItem.worker_name || 'N/A'}</p>
+              <p><strong>Pay:</strong> ₹{selectedHistoryItem.paid_amount ?? selectedHistoryItem.pay_per_person ?? 0}</p>
+              <p><strong>Payment Mode:</strong> {selectedHistoryItem.payment_method || 'N/A'}</p>
+              <p><strong>Description:</strong> {selectedHistoryItem.description || 'N/A'}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: AVAILABLE JOB FULL DETAILS (ACCEPT / REJECT) */}
+      {selectedAvailableJob && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-lg">{selectedAvailableJob.job_type}</h3>
+              <button
+                type="button"
+                onClick={() => setSelectedAvailableJob(null)}
+                className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+              <p><strong>Sender:</strong> {selectedAvailableJob.profiles?.full_name || 'Hirer'}</p>
+              <p><strong>Distance:</strong> {selectedAvailableJob.computed_distance_km} km from you</p>
+              <p><strong>Place:</strong> {selectedAvailableJob.location_name || 'Nearby Area'}</p>
+              <p><strong>Date & Time:</strong> {selectedAvailableJob.work_date || 'N/A'} at {selectedAvailableJob.work_time || 'N/A'}</p>
+              <p><strong>Pay:</strong> ₹{selectedAvailableJob.pay_per_person || 0}</p>
+              <p><strong>People Needed:</strong> {selectedAvailableJob.people_needed || 1}</p>
+              <p><strong>Description:</strong> {selectedAvailableJob.description || 'No description'}</p>
+            </div>
+
+            {selectedAvailableJob.hirer_id !== session.user.id && (
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleApplyJob(selectedAvailableJob.id)}
+                  className="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs"
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAvailableJob(null)}
+                  className="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
+                >
+                  Reject
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: WORKER SCHEDULED JOB FULL DETAILS */}
       {selectedAppliedApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
@@ -1964,6 +2539,7 @@ useEffect(() => {
 
             <div className="flex gap-2 pt-3">
               <button
+                type="button"
                 onClick={() => {
                   setCompletingApp(selectedAppliedApp);
                   setPaymentChoice(null);
@@ -1973,12 +2549,14 @@ useEffect(() => {
                 ✓ Job Completed
               </button>
               <button
+                type="button"
                 onClick={() => handleCancelApplication(selectedAppliedApp.id)}
                 className="px-4 py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
               >
                 Cancel Job
               </button>
               <button
+                type="button"
                 onClick={() => setSelectedAppliedApp(null)}
                 className="px-3 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
@@ -2004,6 +2582,7 @@ useEffect(() => {
             <p className="text-xs font-bold">How would you like to receive payment?</p>
             <div className="grid grid-cols-2 gap-3">
               <button
+                type="button"
                 onClick={() => setPaymentChoice('cash')}
                 className={`py-3 rounded-2xl font-extrabold text-xs border ${
                   paymentChoice === 'cash'
@@ -2014,6 +2593,7 @@ useEffect(() => {
                 💵 Cash
               </button>
               <button
+                type="button"
                 onClick={() => setPaymentChoice('online')}
                 className={`py-3 rounded-2xl font-extrabold text-xs border ${
                   paymentChoice === 'online'
@@ -2041,6 +2621,7 @@ useEffect(() => {
 
             {paymentChoice && (
               <button
+                type="button"
                 onClick={handleFinalizeCompletion}
                 className="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm"
               >
@@ -2074,6 +2655,7 @@ useEffect(() => {
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
+                    type="button"
                     onClick={() => setRatingValue(star)}
                     className={`w-10 h-10 rounded-xl font-black text-sm ${
                       ratingValue >= star ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'bg-slate-200 dark:bg-slate-800'
@@ -2086,6 +2668,7 @@ useEffect(() => {
             </div>
 
             <button
+              type="button"
               onClick={handleHirerConfirmAndRate}
               className="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm"
             >
@@ -2102,6 +2685,7 @@ useEffect(() => {
             <div className="flex justify-between items-center">
               <h3 className="font-black text-base">Messages</h3>
               <button
+                type="button"
                 onClick={() => {
                   setShowMessagesModal(false);
                   setSelectedChatUser(null);
@@ -2186,7 +2770,7 @@ useEffect(() => {
                       Your Messages
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Left side se kisi user ko select karke chat shuru karo.
+                      Select a user from the left to start chatting.
                     </p>
                   </div>
                 ) : (
