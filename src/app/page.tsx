@@ -21,6 +21,293 @@ const JOB_TYPES = [
 ];
 
 const MODE_STORAGE_KEY = 'kaam_app_mode_v2';
+const SEEN_NOTIFS_STORAGE_KEY = 'kaam_seen_notification_ids_v1';
+
+type CountryDialOption = {
+  code: string;
+  dial: string;
+  name: string;
+};
+
+// Broad calling-code list across countries (India +91 first)
+const RAW_CALLING_CODES: [string, string][] = [
+  ['IN', '+91'],
+  ['US', '+1'],
+  ['CA', '+1'],
+  ['GB', '+44'],
+  ['AE', '+971'],
+  ['SA', '+966'],
+  ['QA', '+974'],
+  ['KW', '+965'],
+  ['OM', '+968'],
+  ['BH', '+973'],
+  ['SG', '+65'],
+  ['MY', '+60'],
+  ['AU', '+61'],
+  ['NZ', '+64'],
+  ['DE', '+49'],
+  ['FR', '+33'],
+  ['IT', '+39'],
+  ['ES', '+34'],
+  ['PT', '+351'],
+  ['NL', '+31'],
+  ['BE', '+32'],
+  ['CH', '+41'],
+  ['AT', '+43'],
+  ['SE', '+46'],
+  ['NO', '+47'],
+  ['DK', '+45'],
+  ['FI', '+358'],
+  ['IE', '+353'],
+  ['PL', '+48'],
+  ['RU', '+7'],
+  ['UA', '+380'],
+  ['TR', '+90'],
+  ['JP', '+81'],
+  ['KR', '+82'],
+  ['CN', '+86'],
+  ['HK', '+852'],
+  ['TW', '+886'],
+  ['TH', '+66'],
+  ['VN', '+84'],
+  ['ID', '+62'],
+  ['PH', '+63'],
+  ['BD', '+880'],
+  ['PK', '+92'],
+  ['LK', '+94'],
+  ['NP', '+977'],
+  ['BT', '+975'],
+  ['AF', '+93'],
+  ['IR', '+98'],
+  ['IQ', '+964'],
+  ['IL', '+972'],
+  ['JO', '+962'],
+  ['LB', '+961'],
+  ['EG', '+20'],
+  ['ZA', '+27'],
+  ['NG', '+234'],
+  ['KE', '+254'],
+  ['GH', '+233'],
+  ['TZ', '+255'],
+  ['UG', '+256'],
+  ['ET', '+251'],
+  ['MA', '+212'],
+  ['DZ', '+213'],
+  ['TN', '+216'],
+  ['BR', '+55'],
+  ['MX', '+52'],
+  ['AR', '+54'],
+  ['CL', '+56'],
+  ['CO', '+57'],
+  ['PE', '+51'],
+  ['VE', '+58'],
+  ['AL', '+355'],
+  ['AD', '+376'],
+  ['AO', '+244'],
+  ['AG', '+1-268'],
+  ['AM', '+374'],
+  ['AW', '+297'],
+  ['AZ', '+994'],
+  ['BS', '+1-242'],
+  ['BB', '+1-246'],
+  ['BY', '+375'],
+  ['BZ', '+501'],
+  ['BJ', '+229'],
+  ['BM', '+1-441'],
+  ['BO', '+591'],
+  ['BA', '+387'],
+  ['BW', '+267'],
+  ['BN', '+673'],
+  ['BG', '+359'],
+  ['BF', '+226'],
+  ['BI', '+257'],
+  ['KH', '+855'],
+  ['CM', '+237'],
+  ['CV', '+238'],
+  ['KY', '+1-345'],
+  ['CF', '+236'],
+  ['TD', '+235'],
+  ['KM', '+269'],
+  ['CG', '+242'],
+  ['CD', '+243'],
+  ['CK', '+682'],
+  ['CR', '+506'],
+  ['CI', '+225'],
+  ['HR', '+385'],
+  ['CU', '+53'],
+  ['CY', '+357'],
+  ['CZ', '+420'],
+  ['DJ', '+253'],
+  ['DM', '+1-767'],
+  ['DO', '+1-809'],
+  ['EC', '+593'],
+  ['SV', '+503'],
+  ['GQ', '+240'],
+  ['ER', '+291'],
+  ['EE', '+372'],
+  ['SZ', '+268'],
+  ['FK', '+500'],
+  ['FO', '+298'],
+  ['FJ', '+679'],
+  ['GF', '+594'],
+  ['PF', '+689'],
+  ['GA', '+241'],
+  ['GM', '+220'],
+  ['GE', '+995'],
+  ['GI', '+350'],
+  ['GR', '+30'],
+  ['GL', '+299'],
+  ['GD', '+1-473'],
+  ['GP', '+590'],
+  ['GU', '+1-671'],
+  ['GT', '+502'],
+  ['GN', '+224'],
+  ['GW', '+245'],
+  ['GY', '+592'],
+  ['HT', '+509'],
+  ['HN', '+504'],
+  ['HU', '+36'],
+  ['IS', '+354'],
+  ['JM', '+1-876'],
+  ['KZ', '+7'],
+  ['KI', '+686'],
+  ['XK', '+383'],
+  ['KG', '+996'],
+  ['LA', '+856'],
+  ['LV', '+371'],
+  ['LS', '+266'],
+  ['LR', '+231'],
+  ['LY', '+218'],
+  ['LI', '+423'],
+  ['LT', '+370'],
+  ['LU', '+352'],
+  ['MO', '+853'],
+  ['MK', '+389'],
+  ['MG', '+261'],
+  ['MW', '+265'],
+  ['MV', '+960'],
+  ['ML', '+223'],
+  ['MT', '+356'],
+  ['MH', '+692'],
+  ['MQ', '+596'],
+  ['MR', '+222'],
+  ['MU', '+230'],
+  ['YT', '+262'],
+  ['FM', '+691'],
+  ['MD', '+373'],
+  ['MC', '+377'],
+  ['MN', '+976'],
+  ['ME', '+382'],
+  ['MS', '+1-664'],
+  ['MZ', '+258'],
+  ['MM', '+95'],
+  ['NA', '+264'],
+  ['NR', '+674'],
+  ['NC', '+687'],
+  ['NI', '+505'],
+  ['NE', '+227'],
+  ['NU', '+683'],
+  ['NF', '+672'],
+  ['MP', '+1-670'],
+  ['PW', '+680'],
+  ['PS', '+970'],
+  ['PA', '+507'],
+  ['PG', '+675'],
+  ['PY', '+595'],
+  ['PR', '+1-787'],
+  ['RE', '+262'],
+  ['RO', '+40'],
+  ['RW', '+250'],
+  ['BL', '+590'],
+  ['SH', '+290'],
+  ['KN', '+1-869'],
+  ['LC', '+1-758'],
+  ['MF', '+590'],
+  ['PM', '+508'],
+  ['VC', '+1-784'],
+  ['WS', '+685'],
+  ['SM', '+378'],
+  ['ST', '+239'],
+  ['SN', '+221'],
+  ['RS', '+381'],
+  ['SC', '+248'],
+  ['SL', '+232'],
+  ['SX', '+1-721'],
+  ['SK', '+421'],
+  ['SI', '+386'],
+  ['SB', '+677'],
+  ['SO', '+252'],
+  ['SS', '+211'],
+  ['SR', '+597'],
+  ['SY', '+963'],
+  ['TJ', '+992'],
+  ['TL', '+670'],
+  ['TG', '+228'],
+  ['TK', '+690'],
+  ['TO', '+676'],
+  ['TT', '+1-868'],
+  ['TM', '+993'],
+  ['TC', '+1-649'],
+  ['TV', '+688'],
+  ['VI', '+1-340'],
+  ['UY', '+598'],
+  ['UZ', '+998'],
+  ['VU', '+678'],
+  ['VA', '+39'],
+  ['WF', '+681'],
+  ['YE', '+967'],
+  ['ZM', '+260'],
+  ['ZW', '+263'],
+];
+
+const COUNTRY_CODES: CountryDialOption[] = (() => {
+  const displayNames =
+    typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(['en'], { type: 'region' })
+      : null;
+
+  const seenCodes = new Set<string>();
+  const list: CountryDialOption[] = [];
+
+  for (const [iso, dial] of RAW_CALLING_CODES) {
+    const cleanIso = iso.split('_')[0];
+    if (seenCodes.has(cleanIso)) continue;
+    seenCodes.add(cleanIso);
+    const regionName = displayNames?.of(cleanIso) || cleanIso;
+    list.push({
+      code: cleanIso,
+      dial,
+      name: `${regionName} (${dial})`,
+    });
+  }
+
+  return list;
+})();
+
+function detectDefaultDialCode(): string {
+  if (typeof navigator !== 'undefined') {
+    const lang = navigator.language || '';
+    const parts = lang.split(/[-_]/);
+    const region = (parts[1] || '').toUpperCase();
+    if (region) {
+      const matched = COUNTRY_CODES.find((c) => c.code === region);
+      if (matched) return matched.dial;
+    }
+    if (lang.toLowerCase().includes('hi')) return '+91';
+  }
+  return '+91';
+}
+
+function normalizePhoneWithCode(dialCode: string, rawLocalNumber: string): string {
+  const primaryDial = (dialCode.split('-')[0] || '+91').trim();
+  const cleanDial = primaryDial.startsWith('+') ? primaryDial : `+${primaryDial}`;
+  let digits = rawLocalNumber.replace(/\D/g, '');
+  if (cleanDial === '+91' && digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  if (!digits) return '';
+  return `${cleanDial}${digits}`;
+}
 
 type AppMode = 'post' | 'find';
 type BottomTab = 'home' | 'your-jobs' | 'connect' | 'you';
@@ -57,6 +344,7 @@ export default function KaamApp() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [countryCode, setCountryCode] = useState<string>(() => detectDefaultDialCode());
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -78,6 +366,7 @@ export default function KaamApp() {
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [selectedNotification, setSelectedNotification] = useState<AppNotification | null>(null);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
+  const [seenNotificationIds, setSeenNotificationIds] = useState<string[]>([]);
   const [activeMenuModal, setActiveMenuModal] = useState<'settings' | 'privacy' | 'about' | 'refer' | null>(null);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
 
@@ -158,16 +447,34 @@ export default function KaamApp() {
 
   const [notifTimestamp, setNotifTimestamp] = useState('');
 
-  // Restore last active mode on app load
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const savedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
     if (savedMode === 'post' || savedMode === 'find') {
       setActiveMode(savedMode);
     }
+    try {
+      const rawSeen = window.localStorage.getItem(SEEN_NOTIFS_STORAGE_KEY);
+      if (rawSeen) {
+        const parsed = JSON.parse(rawSeen);
+        if (Array.isArray(parsed)) setSeenNotificationIds(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
-  // Request user location when available for distance calculation
+  const markNotificationsSeen = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setSeenNotificationIds((prev) => {
+      const merged = Array.from(new Set([...prev, ...ids]));
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(SEEN_NOTIFS_STORAGE_KEY, JSON.stringify(merged));
+      }
+      return merged;
+    });
+  };
+
   useEffect(() => {
     if (typeof window === 'undefined' || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -177,9 +484,7 @@ export default function KaamApp() {
           lng: pos.coords.longitude,
         });
       },
-      () => {
-        // Fallback distance used when location permission isn't granted
-      },
+      () => {},
       { enableHighAccuracy: false, timeout: 7000 }
     );
   }, []);
@@ -221,7 +526,18 @@ export default function KaamApp() {
 
   const syncProfileFormState = (profData: any, fallbackUser?: any) => {
     setFullName(profData?.full_name || '');
-    setProfilePhone(profData?.phone || fallbackUser?.phone || '');
+    const rawPhone = profData?.phone || fallbackUser?.phone || '';
+    if (rawPhone.startsWith('+')) {
+      const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.dial));
+      if (matched) {
+        setCountryCode(matched.dial);
+        setProfilePhone(rawPhone.slice(matched.dial.length));
+      } else {
+        setProfilePhone(rawPhone);
+      }
+    } else {
+      setProfilePhone(rawPhone);
+    }
     setProfileEmail(profData?.email || fallbackUser?.email || '');
     setGender(profData?.gender || '');
     setDateOfBirth(profData?.date_of_birth || '');
@@ -291,12 +607,13 @@ export default function KaamApp() {
 
   useEffect(() => {
     setNotifTimestamp(new Date().toLocaleString());
-  }, [session, profile, myApplications]);
+  }, [session, profile, myApplications, messages, allPlatformJobs]);
 
-  // NOTIFICATIONS LIST
+  // NOTIFICATIONS: Incoming Messages + Job Accept/Reject/Negotiate + Seen Badge
   const notificationsList = useMemo<AppNotification[]>(() => {
     const items: AppNotification[] = [];
     const nowLabel = notifTimestamp;
+    const userId = session?.user?.id;
 
     const missingFields: string[] = [];
     if (!profile?.email && !profileEmail) missingFields.push('Email');
@@ -314,6 +631,76 @@ export default function KaamApp() {
       });
     }
 
+    // 1. Incoming messages from other users
+    if (userId) {
+      messages
+        .filter((m: any) => String(m.receiver_id) === String(userId))
+        .slice(-15)
+        .reverse()
+        .forEach((m: any) => {
+          const sender = people.find((p: any) => String(p.id) === String(m.sender_id));
+          items.push({
+            id: `notif-msg-${m.id}`,
+            title: `New Message from ${sender?.full_name || 'User'}`,
+            detail: m.body || 'Sent you a message',
+            timestamp: m.created_at ? new Date(m.created_at).toLocaleString() : nowLabel,
+          });
+        });
+    }
+
+    // 2. Job negotiation & status updates (accept / reject / scheduled / cancelled)
+    allPlatformJobs.forEach((job: any) => {
+      if (!userId) return;
+      const isRelated =
+        String(job.hirer_id) === String(userId) ||
+        String(job.target_provider_id) === String(userId) ||
+        myApplications.some((a: any) => String(a.job_id) === String(job.id));
+      if (!isRelated) return;
+
+      const hasNegotiation =
+        Boolean(job.provider_note) ||
+        Boolean(job.proposed_pay) ||
+        Boolean(job.proposed_date) ||
+        Boolean(job.proposed_time);
+
+      if (hasNegotiation) {
+        items.push({
+          id: `notif-neg-${job.id}-${job.provider_note || job.proposed_pay || 'upd'}`,
+          title: `Negotiation Update: ${job.job_type || 'Job'}`,
+          detail:
+            job.provider_note ||
+            `Proposed Pay: ₹${job.proposed_pay || job.pay_per_person || 0} • Date: ${job.proposed_date || job.work_date || 'N/A'}`,
+          timestamp: job.updated_at || job.created_at ? new Date(job.updated_at || job.created_at).toLocaleString() : nowLabel,
+        });
+      }
+
+      if (['accepted', 'scheduled', 'rejected', 'cancelled', 'auto_cancelled'].includes(job.status)) {
+        items.push({
+          id: `notif-job-${job.id}-${job.status}`,
+          title: `Job ${job.status.replace('_', ' ').toUpperCase()}: ${job.job_type || 'Job'}`,
+          detail: `${job.location_name || 'Nearby'} • Pay: ₹${job.pay_per_person || 0} • Date: ${job.work_date || 'N/A'}`,
+          timestamp: job.created_at ? new Date(job.created_at).toLocaleString() : nowLabel,
+        });
+      }
+    });
+
+    allPlatformApps.forEach((app: any) => {
+      if (!userId) return;
+      const isHirerOfJob = String(app.jobs?.hirer_id) === String(userId);
+      const isWorkerOfApp = String(app.worker_id) === String(userId);
+      if (!isHirerOfJob && !isWorkerOfApp) return;
+
+      if (['scheduled', 'accepted', 'rejected', 'cancelled', 'completed_pending_payment', 'paid'].includes(app.status)) {
+        const actorName = app.profiles?.full_name || 'Worker';
+        items.push({
+          id: `notif-app-${app.id}-${app.status}`,
+          title: `${actorName} • ${app.status.replace(/_/g, ' ')}: ${app.jobs?.job_type || 'Job'}`,
+          detail: `Pay: ₹${app.jobs?.pay_per_person || 0} • ${app.jobs?.location_name || ''}`,
+          timestamp: app.created_at ? new Date(app.created_at).toLocaleString() : nowLabel,
+        });
+      }
+    });
+
     items.push({
       id: 'notif-offer-priority',
       title: 'Special Work Offer',
@@ -328,32 +715,28 @@ export default function KaamApp() {
       timestamp: nowLabel,
     });
 
-    myApplications
-      .filter((a) => a.status === 'scheduled' || a.status === 'completed_pending_payment')
-      .slice(0, 5)
-      .forEach((app) => {
-        items.push({
-          id: `notif-app-${app.id}`,
-          title: `Job Update: ${app.jobs?.job_type || 'Daily Job'}`,
-          detail: `Status: ${app.status} • Pay: ₹${app.jobs?.pay_per_person || 0} • ${app.jobs?.location_name || ''}`,
-          timestamp: app.created_at ? new Date(app.created_at).toLocaleString() : nowLabel,
-        });
-      });
-
     return items.filter((n) => !dismissedNotificationIds.includes(n.id));
   }, [
     notifTimestamp,
+    session,
     profile,
     profileEmail,
     gender,
     dateOfBirth,
     emergencyContact,
     upiQrUrl,
+    messages,
+    people,
+    allPlatformJobs,
+    allPlatformApps,
     myApplications,
     dismissedNotificationIds,
   ]);
 
-  // PEOPLE WHO COMPLETED MY JOB (FOR SUGGESTIONS IN POST HOME & CONNECT)
+  const unseenNotificationsCount = useMemo(() => {
+    return notificationsList.filter((n) => !seenNotificationIds.includes(n.id)).length;
+  }, [notificationsList, seenNotificationIds]);
+
   const completedMyJobsPeople = useMemo(() => {
     if (!session?.user?.id) return [];
     const userId = session.user.id;
@@ -375,25 +758,33 @@ export default function KaamApp() {
     return people.filter((p) => workerIds.has(String(p.id)));
   }, [allPlatformApps, myPostedJobs, people, session]);
 
-  // AUTH HANDLERS
+  // AUTH HANDLERS WITH COUNTRY CODE, NORMALIZATION & DUPLICATE LOCK
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (!phone.trim()) return setAuthError('Enter mobile number with country code (e.g. +919876543210)');
+    const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
+    if (!cleanAuthPhone) {
+      return setAuthError('Enter a valid mobile number.');
+    }
 
     if (authMode === 'signup') {
       if (!email.trim() || !password.trim()) {
         return setAuthError('Enter phone number, email, and password to sign up.');
       }
       const { error } = await supabase.auth.signUp({
-        phone: phone.trim(),
+        phone: cleanAuthPhone,
         password: password.trim(),
         options: { data: { email: email.trim() } },
       });
-      if (error) return setAuthError(error.message);
+      if (error) {
+        if (error.message.toLowerCase().includes('already')) {
+          return setAuthError('Yeh mobile number pehle se kisi aur account se register hai.');
+        }
+        return setAuthError(error.message);
+      }
       setOtpSent(true);
     } else {
-      const { error } = await supabase.auth.signInWithOtp({ phone: phone.trim() });
+      const { error } = await supabase.auth.signInWithOtp({ phone: cleanAuthPhone });
       if (error) return setAuthError(error.message);
       setOtpSent(true);
     }
@@ -402,22 +793,25 @@ export default function KaamApp() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
     const { data, error } = await supabase.auth.verifyOtp({
-      phone: phone.trim(),
+      phone: cleanAuthPhone,
       token: otp.trim(),
       type: 'sms',
     });
     if (error) return setAuthError(error.message);
-    if (data.user && email.trim()) {
-      await supabase.from('profiles').upsert({
+    if (data.user) {
+      const { error: profErr } = await supabase.from('profiles').upsert({
         id: data.user.id,
-        phone: phone.trim(),
-        email: email.trim(),
+        phone: cleanAuthPhone,
+        email: email.trim() || null,
       });
+      if (profErr?.code === '23505') {
+        setAuthError('Yeh mobile number pehle se kisi aur account se juda hai.');
+      }
     }
   };
 
-  // IMAGE UPLOAD HELPER
   const handleFileUpload = async (file: File, folder: 'avatars' | 'scanners') => {
     if (!session?.user) return '';
     const ext = file.name.split('.').pop();
@@ -433,11 +827,17 @@ export default function KaamApp() {
 
   const persistProfilePayload = async (overrideAvatar?: string) => {
     if (!session?.user) return;
+    const cleanProfilePhone = normalizePhoneWithCode(countryCode, profilePhone);
+    if (!cleanProfilePhone) {
+      alert('Please enter a valid mobile number.');
+      return;
+    }
+
     const finalAvatar = overrideAvatar !== undefined ? overrideAvatar : avatarUrl;
     const payload: any = {
       id: session.user.id,
       full_name: fullName.trim(),
-      phone: profilePhone.trim(),
+      phone: cleanProfilePhone,
       email: profileEmail.trim() || null,
       avatar_url: finalAvatar || null,
       upi_qr_url: upiQrUrl || null,
@@ -448,16 +848,25 @@ export default function KaamApp() {
 
     const { data, error } = await supabase.from('profiles').upsert(payload).select().single();
     if (error) {
+      if (error.code === '23505') {
+        alert('Yeh mobile number pehle se kisi aur account se juda hai. Ek number se do IDs nahi ban sakti.');
+        return;
+      }
+
       const basePayload = {
         id: session.user.id,
         full_name: fullName.trim(),
-        phone: profilePhone.trim(),
+        phone: cleanProfilePhone,
         email: profileEmail.trim() || null,
         avatar_url: finalAvatar || null,
         upi_qr_url: upiQrUrl || null,
       };
       const fallbackRes = await supabase.from('profiles').upsert(basePayload).select().single();
       if (fallbackRes.error) {
+        if (fallbackRes.error.code === '23505') {
+          alert('Yeh mobile number pehle se kisi aur account se juda hai. Ek number se do IDs nahi ban sakti.');
+          return;
+        }
         alert(fallbackRes.error.message);
         return;
       }
@@ -529,7 +938,6 @@ export default function KaamApp() {
     loadEverything(session.user.id);
   };
 
-  // POST NEW JOB, EDIT & DELETE / CANCEL
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.user) return;
@@ -583,7 +991,6 @@ export default function KaamApp() {
     if (session?.user?.id) loadEverything(session.user.id);
   };
 
-  // YOUR JOBS DATA (ACTIVE VS HISTORY + SEARCH + SORT)
   const yourJobsSplit = useMemo(() => {
     const userId = session?.user?.id;
     const q = yourJobsSearch.trim().toLowerCase();
@@ -646,7 +1053,6 @@ export default function KaamApp() {
       }
     });
 
-    // Also include standalone cancelled/auto_cancelled applications if any
     myApplications.forEach((app: any) => {
       if (app.status === 'cancelled' || app.status === 'auto_cancelled') {
         const alreadyIncluded = historyList.some((h) => String(h.id) === String(app.job_id));
@@ -696,7 +1102,6 @@ export default function KaamApp() {
     };
   }, [allPlatformJobs, allPlatformApps, myApplications, session, yourJobsSearch, yourJobsSort, historySort]);
 
-  // WORKER SCHEDULED JOBS (CHRONOLOGICAL: EARLIEST FIRST)
   const scheduledWorkerApps = useMemo(() => {
     return myApplications
       .filter((a) => a.status === 'scheduled')
@@ -707,7 +1112,6 @@ export default function KaamApp() {
       });
   }, [myApplications]);
 
-  // AVAILABLE JOBS WITH DISTANCE CALCULATION & SORTING
   const sortedAvailableJobs = useMemo(() => {
     const withDistance = allJobs.map((job: any) => {
       let computedDist = Number(job.distance_km || 2.5);
@@ -858,14 +1262,28 @@ export default function KaamApp() {
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Phone Number</label>
-                <input
-                  type="tel"
-                  placeholder="+91 9876543210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  required
-                  className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
-                />
+                <div className="flex gap-2">
+                  <select
+                    value={countryCode}
+                    onChange={(e) => setCountryCode(e.target.value)}
+                    aria-label="Country Code"
+                    className="max-w-[145px] px-2.5 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-extrabold outline-none"
+                  >
+                    {COUNTRY_CODES.map((c) => (
+                      <option key={c.code} value={c.dial}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    placeholder="9876543210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    required
+                    className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                  />
+                </div>
               </div>
 
               {authMode === 'signup' && (
@@ -907,7 +1325,10 @@ export default function KaamApp() {
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
               <p className="text-xs text-slate-500 dark:text-slate-300">
-                Enter the 6-digit OTP sent to <span className="font-bold text-blue-600 dark:text-sky-400">{phone}</span>
+                Enter the 6-digit OTP sent to{' '}
+                <span className="font-bold text-blue-600 dark:text-sky-400">
+                  {normalizePhoneWithCode(countryCode, phone)}
+                </span>
               </p>
               <input
                 type="text"
@@ -944,7 +1365,7 @@ export default function KaamApp() {
     ? new Date(profile.created_at).toLocaleString('en-US', { month: 'long', year: 'numeric' })
     : 'November 2026';
 
-  // 2. PROFILE / "YOU" SCREEN (First-Time Setup | Profile Hub | Full Profile Details | Rating)
+  // 2. PROFILE / "YOU" SCREEN
   if (showProfileScreen) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white p-5">
@@ -1035,17 +1456,34 @@ export default function KaamApp() {
 
               <div>
                 <label className="block text-xs font-bold mb-1">Mobile Number</label>
-                <input
-                  type="tel"
-                  value={profilePhone}
-                  onChange={(e) => {
-                    setProfilePhone(e.target.value);
-                    setHasProfileChanges(true);
-                  }}
-                  required
-                  placeholder="+91 9876543210"
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
-                />
+                <div className="flex gap-2">
+                  <select
+                    value={countryCode}
+                    onChange={(e) => {
+                      setCountryCode(e.target.value);
+                      setHasProfileChanges(true);
+                    }}
+                    aria-label="Country Code"
+                    className="max-w-[140px] px-2.5 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold"
+                  >
+                    {COUNTRY_CODES.map((c) => (
+                      <option key={c.code} value={c.dial}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    value={profilePhone}
+                    onChange={(e) => {
+                      setProfilePhone(e.target.value);
+                      setHasProfileChanges(true);
+                    }}
+                    required
+                    placeholder="9876543210"
+                    className="flex-1 min-w-0 px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                  />
+                </div>
               </div>
 
               <div>
@@ -1154,7 +1592,7 @@ export default function KaamApp() {
                   <div>
                     <p className="font-extrabold text-sm">{profile?.full_name || fullName}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {profile?.phone || profilePhone}
+                      {profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}
                     </p>
                   </div>
                 </div>
@@ -1302,7 +1740,7 @@ export default function KaamApp() {
                 <div className="py-3 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Phone Number</p>
-                    <p className="font-bold">{profile?.phone || profilePhone}</p>
+                    <p className="font-bold">{profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}</p>
                   </div>
                 </div>
 
@@ -1394,16 +1832,33 @@ export default function KaamApp() {
 
                 <div>
                   <label className="block text-xs font-bold mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={profilePhone}
-                    onChange={(e) => {
-                      setProfilePhone(e.target.value);
-                      setHasProfileChanges(true);
-                    }}
-                    required
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
-                  />
+                  <div className="flex gap-2">
+                    <select
+                      value={countryCode}
+                      onChange={(e) => {
+                        setCountryCode(e.target.value);
+                        setHasProfileChanges(true);
+                      }}
+                      aria-label="Country Code"
+                      className="max-w-[140px] px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold"
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.code} value={c.dial}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      value={profilePhone}
+                      onChange={(e) => {
+                        setProfilePhone(e.target.value);
+                        setHasProfileChanges(true);
+                      }}
+                      required
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -1552,10 +2007,8 @@ export default function KaamApp() {
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-white pb-24">
       {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
 
-      {/* TOP HEADER: Centered Logo Mode Switcher + Utility Row (Left: Three Lines | Right: Notifications) */}
       <header className="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 pt-3 pb-2.5 shadow-xs">
         <div className="max-w-2xl mx-auto space-y-2">
-          {/* Top Center Logo: Tap to toggle Job Post <-> Job Find (persists across reloads) */}
           <div className="flex justify-center">
             <button
               type="button"
@@ -1572,7 +2025,6 @@ export default function KaamApp() {
             </button>
           </div>
 
-          {/* Row Below Logo: Left = Three Lines (Menu/Profile Hub) | Right = Notifications Bell */}
           <div className="flex items-center justify-between pt-0.5">
             <button
               type="button"
@@ -1588,14 +2040,15 @@ export default function KaamApp() {
               onClick={() => {
                 setSelectedNotification(null);
                 setShowNotificationsModal(true);
+                markNotificationsSeen(notificationsList.map((n) => n.id));
               }}
               aria-label="Notifications"
               className="relative w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-base transition"
             >
               <span>🔔</span>
-              {notificationsList.length > 0 && (
+              {unseenNotificationsCount > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black flex items-center justify-center">
-                  {notificationsList.length}
+                  {unseenNotificationsCount}
                 </span>
               )}
             </button>
@@ -1609,9 +2062,7 @@ export default function KaamApp() {
         )}
       </header>
 
-      {/* MAIN CONTENT BODY */}
       <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
-        {/* TAB 1: HOME (DIFFERENT FOR JOB POST VS JOB FIND) */}
         {activeBottomTab === 'home' && activeMode === 'post' && (
           <div className="space-y-4">
             <button
@@ -1622,7 +2073,6 @@ export default function KaamApp() {
               {showPostForm ? '✕ Close Post New Job Form' : '+ Post New Job'}
             </button>
 
-            {/* Clean Search Box (Label: Search, no category chips below) */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="post-search-input" className="text-xs font-extrabold">
@@ -1792,7 +2242,6 @@ export default function KaamApp() {
               </form>
             )}
 
-            {/* Suggestions at Bottom of Home: People Who Completed Your Job */}
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <h3 className="text-sm font-extrabold">Suggestions</h3>
               {completedMyJobsPeople.length === 0 ? (
@@ -1830,10 +2279,8 @@ export default function KaamApp() {
           </div>
         )}
 
-        {/* TAB 1: HOME IN JOB FIND MODE */}
         {activeBottomTab === 'home' && activeMode === 'find' && (
           <div className="space-y-4">
-            {/* 1. Direct Job Requests (30-min timer, Negotiate, Auto-expiry to History) */}
             <WorkerJobRequestsPanel
               currentUserId={session?.user?.id}
               refreshKey={providerRefreshKey}
@@ -1848,7 +2295,6 @@ export default function KaamApp() {
               }}
             />
 
-            {/* 2. Active Jobs & Schedule (Chronological: Earliest first, Open/Close toggle) */}
             <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
               <button
                 type="button"
@@ -1887,7 +2333,6 @@ export default function KaamApp() {
               )}
             </section>
 
-            {/* 3. Available Jobs + Sort Right Below Heading */}
             <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
               <div>
                 <h2 className="text-base font-black">Available Jobs</h2>
@@ -1942,10 +2387,8 @@ export default function KaamApp() {
           </div>
         )}
 
-        {/* TAB 2: YOUR JOBS (SAME SYSTEM FOR BOTH JOB POST & JOB FIND) */}
         {activeBottomTab === 'your-jobs' && (
           <div className="space-y-4">
-            {/* Search by Date, Time, Place, or Name */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <label htmlFor="your-jobs-search" className="block text-xs font-extrabold">
                 Search Jobs (Date, Time, Place, Name)
@@ -1959,7 +2402,6 @@ export default function KaamApp() {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
               />
 
-              {/* Sort Options */}
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs font-extrabold">Sort:</span>
                 <select
@@ -1975,7 +2417,6 @@ export default function KaamApp() {
               </div>
             </div>
 
-            {/* Active Jobs List (Date Wise, Stays Active While Pending, Moves to History on Completion) */}
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <h3 className="text-sm font-black">Active Jobs</h3>
               {yourJobsSplit.activeJobs.length === 0 ? (
@@ -2009,7 +2450,6 @@ export default function KaamApp() {
               )}
             </section>
 
-            {/* History Section (Completed & Cancelled + Sort) */}
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-black">History</h3>
@@ -2056,7 +2496,6 @@ export default function KaamApp() {
           </div>
         )}
 
-        {/* TAB 3: CONNECT (USERNAME + SEARCH + MESSAGE CENTRE + SUGGESTIONS) */}
         {activeBottomTab === 'connect' && (
           <div className="space-y-4">
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
@@ -2137,7 +2576,6 @@ export default function KaamApp() {
               )}
             </div>
 
-            {/* Message Centre */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-black">Message Centre</h3>
@@ -2187,7 +2625,6 @@ export default function KaamApp() {
               </div>
             </div>
 
-            {/* Suggestions Below Messages: People Who Completed Your Job */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <h3 className="text-sm font-black">Suggestions</h3>
               {completedMyJobsPeople.length === 0 ? (
@@ -2226,7 +2663,6 @@ export default function KaamApp() {
         )}
       </main>
 
-      {/* BOTTOM 4-TAB BAR: Home | Your Jobs | Connect | You */}
       <nav
         aria-label="Bottom Navigation"
         className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-lg"
@@ -2282,7 +2718,6 @@ export default function KaamApp() {
         </div>
       </nav>
 
-      {/* NOTIFICATIONS MODAL */}
       {showNotificationsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3">
@@ -2291,6 +2726,7 @@ export default function KaamApp() {
               <button
                 type="button"
                 onClick={() => {
+                  markNotificationsSeen(notificationsList.map((n) => n.id));
                   setSelectedNotification(null);
                   setShowNotificationsModal(false);
                 }}
@@ -2310,7 +2746,10 @@ export default function KaamApp() {
                     <div key={notif.id} className="py-3 space-y-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedNotification(isPicked ? null : notif)}
+                        onClick={() => {
+                          markNotificationsSeen([notif.id]);
+                          setSelectedNotification(isPicked ? null : notif);
+                        }}
                         className="w-full text-left flex items-start justify-between gap-3"
                       >
                         <div className="space-y-0.5">
@@ -2327,6 +2766,7 @@ export default function KaamApp() {
                           <button
                             type="button"
                             onClick={() => {
+                              markNotificationsSeen([notif.id]);
                               setDismissedNotificationIds((prev) => [...prev, notif.id]);
                               setSelectedNotification(null);
                             }}
@@ -2345,7 +2785,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MODAL: ACTIVE JOB DETAILS & EDIT / NEGOTIATE / CANCEL */}
       {selectedPostedJob && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
           <form
@@ -2447,7 +2886,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MODAL: HISTORY ITEM FULL INFORMATION */}
       {selectedHistoryItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
@@ -2476,7 +2914,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MODAL: AVAILABLE JOB FULL DETAILS (ACCEPT / REJECT) */}
       {selectedAvailableJob && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
@@ -2523,7 +2960,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MODAL: WORKER SCHEDULED JOB FULL DETAILS */}
       {selectedAppliedApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
@@ -2567,7 +3003,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MODAL: JOB COMPLETED */}
       {completingApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-4">
@@ -2632,7 +3067,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* POP-UP TO HIRER */}
       {hirerPendingPaymentApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-4">
@@ -2678,7 +3112,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* MESSAGES MODAL */}
       {showMessagesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-3xl max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-sky-500/20 rounded-3xl p-5 space-y-3 shadow-2xl">
@@ -2837,7 +3270,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* SETTINGS / PRIVACY / ABOUT US / REFER MODAL */}
       <MenuModal
         activeModal={activeMenuModal}
         onClose={() => setActiveMenuModal(null)}
