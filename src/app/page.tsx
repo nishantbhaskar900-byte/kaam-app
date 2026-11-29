@@ -53,8 +53,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'Search',
     clear: 'Clear',
     suggestions: 'Suggestions',
+    suggestionsEmpty: 'People who complete your jobs will appear here as suggestions to connect.',
     activeJobsSchedule: 'Active Jobs & Schedule',
+    noScheduledJobs: 'No active scheduled jobs.',
+    openPanel: 'Open ▼',
+    closePanel: 'Close ▲',
     availableJobs: 'Available Jobs',
+    noAvailableJobs: 'No available jobs nearby right now.',
+    sort: 'Sort:',
+    sortDistance: 'Distance from you',
+    sortDate: 'Date',
+    sortPayHigh: 'Pay: High to Low',
+    sortPayLow: 'Pay: Low to High',
+    searchJobsLabel: 'Search Jobs (Date, Time, Place, Name)',
+    searchJobsPlaceholder: 'Search by date, time, place, or job/person name...',
+    sortDateWise: 'Date Wise',
+    sortCompleted: 'Completed',
+    sortCancelledByYou: 'Cancelled by You',
+    sortAutoCancelled: 'Auto-Cancelled',
+    noMatchingActiveJobs: 'No matching active jobs.',
+    noHistoryJobs: 'No completed or cancelled jobs in history yet.',
+    sortCancelled: 'Cancelled',
+    yourUsernameName: 'Your Username / Name',
+    searchPeopleLabel: 'Search People (Name, Username, Mobile Number)',
+    searchPeoplePlaceholder: 'Search by name, username, or phone...',
+    messageCentre: 'Message Centre',
+    openFullScreen: 'Open Full Screen',
+    noMessagesYet: 'No messages yet.',
     activeJobs: 'Active Jobs',
     history: 'History',
     messages: 'Messages',
@@ -88,8 +113,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'खोजें',
     clear: 'साफ़ करें',
     suggestions: 'सुझाव',
+    suggestionsEmpty: 'जो लोग आपका काम पूरा करेंगे, वे यहाँ कनेक्ट करने के सुझाव के रूप में दिखेंगे।',
     activeJobsSchedule: 'सक्रिय काम और शेड्यूल',
+    noScheduledJobs: 'कोई सक्रिय शेड्यूल्ड जॉब नहीं है।',
+    openPanel: 'खोलें ▼',
+    closePanel: 'बंद करें ▲',
     availableJobs: 'उपलब्ध जॉब्स',
+    noAvailableJobs: 'अभी आस-पास कोई उपलब्ध जॉब नहीं है।',
+    sort: 'क्रम:',
+    sortDistance: 'आपसे दूरी के अनुसार',
+    sortDate: 'तारीख',
+    sortPayHigh: 'वेतन: ज़्यादा से कम',
+    sortPayLow: 'वेतन: कम से ज़्यादा',
+    searchJobsLabel: 'जॉब खोजें (तारीख, समय, जगह, नाम)',
+    searchJobsPlaceholder: 'तारीख, समय, जगह या जॉब/व्यक्ति के नाम से खोजें...',
+    sortDateWise: 'तारीख के अनुसार',
+    sortCompleted: 'पूर्ण',
+    sortCancelledByYou: 'आपके द्वारा रद्द',
+    sortAutoCancelled: 'स्वतः रद्द',
+    noMatchingActiveJobs: 'कोई मेल खाती सक्रिय जॉब नहीं मिली।',
+    noHistoryJobs: 'इतिहास में अभी कोई पूर्ण या रद्द जॉब नहीं है।',
+    sortCancelled: 'रद्द',
+    yourUsernameName: 'आपका यूज़रनेम / नाम',
+    searchPeopleLabel: 'लोग खोजें (नाम, यूज़रनेम, मोबाइल नंबर)',
+    searchPeoplePlaceholder: 'नाम, यूज़रनेम या फ़ोन से खोजें...',
+    messageCentre: 'मैसेज सेंटर',
+    openFullScreen: 'पूरी स्क्रीन खोलें',
+    noMessagesYet: 'अभी कोई संदेश नहीं है।',
     activeJobs: 'सक्रिय जॉब्स',
     history: 'इतिहास',
     messages: 'संदेश',
@@ -123,8 +173,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'શોધો',
     clear: 'સાફ કરો',
     suggestions: 'સૂચનો',
+    suggestionsEmpty: 'જે લોકો તમારું કામ પૂર્ણ કરશે તેઓ કનેક્ટ કરવા માટે અહીં સૂચન તરીકે દેખાશે.',
     activeJobsSchedule: 'સક્રિય કામ અને શેડ્યૂલ',
+    noScheduledJobs: 'કોઈ સક્રિય શેડ્યૂલ્ડ જોબ નથી.',
+    openPanel: 'ખોલો ▼',
+    closePanel: 'બંધ કરો ▲',
     availableJobs: 'ઉપલબ્ધ જોબ્સ',
+    noAvailableJobs: 'અત્યારે નજીકમાં કોઈ ઉપલબ્ધ જોબ નથી.',
+    sort: 'ક્રમ:',
+    sortDistance: 'તમારાથી અંતર મુજબ',
+    sortDate: 'તારીખ',
+    sortPayHigh: 'પગાર: વધુથી ઓછો',
+    sortPayLow: 'પગાર: ઓછાથી વધુ',
+    searchJobsLabel: 'જોબ શોધો (તારીખ, સમય, સ્થળ, નામ)',
+    searchJobsPlaceholder: 'તારીખ, સમય, સ્થળ અથવા જોબ/વ્યક્તિના નામથી શોધો...',
+    sortDateWise: 'તારીખ મુજબ',
+    sortCompleted: 'પૂર્ણ',
+    sortCancelledByYou: 'તમારા દ્વારા રદ કરેલ',
+    sortAutoCancelled: 'ઓટો-રદ',
+    noMatchingActiveJobs: 'કોઈ મેળ ખાતી સક્રિય જોબ નથી.',
+    noHistoryJobs: 'હિસ્ટ્રીમાં હજુ કોઈ પૂર્ણ અથવા રદ કરેલ જોબ નથી.',
+    sortCancelled: 'રદ કરેલ',
+    yourUsernameName: 'તમારું યુઝરનેમ / નામ',
+    searchPeopleLabel: 'લોકો શોધો (નામ, યુઝરનેમ, મોબાઈલ નંબર)',
+    searchPeoplePlaceholder: 'નામ, યુઝરનેમ અથવા ફોનથી શોધો...',
+    messageCentre: 'મેસેજ સેન્ટર',
+    openFullScreen: 'ફુલ સ્ક્રીન ખોલો',
+    noMessagesYet: 'હજુ સુધી કોઈ સંદેશ નથી.',
     activeJobs: 'સક્રિય જોબ્સ',
     history: 'ઇતિહાસ',
     messages: 'સંદેશા',
@@ -158,8 +233,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'शोधा',
     clear: 'साफ करा',
     suggestions: 'सुचना / सुचवलेले',
+    suggestionsEmpty: 'तुमचे काम पूर्ण करणारे लोक कनेक्ट करण्यासाठी येथे सुचवलेले दिसतील.',
     activeJobsSchedule: 'सक्रिय कामे आणि वेळापत्रक',
+    noScheduledJobs: 'कोणतेही सक्रिय शेड्यूल्ड जॉब्स नाहीत.',
+    openPanel: 'उघडा ▼',
+    closePanel: 'बंद करा ▲',
     availableJobs: 'उपलब्ध जॉब्स',
+    noAvailableJobs: 'सध्या जवळपास कोणतेही उपलब्ध जॉब्स नाहीत.',
+    sort: 'क्रम:',
+    sortDistance: 'तुमच्यापासूनच्या अंतरानुसार',
+    sortDate: 'तारीख',
+    sortPayHigh: 'मानधन: जास्त ते कमी',
+    sortPayLow: 'मानधन: कमी ते जास्त',
+    searchJobsLabel: 'जॉब शोधा (तारीख, वेळ, ठिकाण, नाव)',
+    searchJobsPlaceholder: 'तारीख, वेळ, ठिकाण किंवा जॉब/व्यक्तीच्या नावाने शोधा...',
+    sortDateWise: 'तारीखानुसार',
+    sortCompleted: 'पूर्ण',
+    sortCancelledByYou: 'तुम्ही रद्द केलेले',
+    sortAutoCancelled: 'स्वयंचलित रद्द',
+    noMatchingActiveJobs: 'कोणतेही जुळणारे सक्रिय जॉब्स नाहीत.',
+    noHistoryJobs: 'इतिहासात अद्याप पूर्ण किंवा रद्द केलेले जॉब्स नाहीत.',
+    sortCancelled: 'रद्द केलेले',
+    yourUsernameName: 'तुमचे युझरनेम / नाव',
+    searchPeopleLabel: 'लोक शोधा (नाव, युझरनेम, मोबाईल नंबर)',
+    searchPeoplePlaceholder: 'नाव, युझरनेम किंवा फोनने शोधा...',
+    messageCentre: 'मेसेज सेंटर',
+    openFullScreen: 'पूर्ण स्क्रीन उघडा',
+    noMessagesYet: 'अद्याप कोणतेही संदेश नाहीत.',
     activeJobs: 'सक्रिय जॉब्स',
     history: 'इतिहास',
     messages: 'संदेश',
@@ -193,8 +293,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'தேடு',
     clear: 'அழி',
     suggestions: 'பரிந்துரைகள்',
+    suggestionsEmpty: 'உங்கள் வேலையை முடிப்பவர்கள் இணைக்க பரிந்துரைகளாக இங்கே தோன்றுவார்கள்.',
     activeJobsSchedule: 'செயலில் உள்ள வேலைகள் & அட்டவணை',
+    noScheduledJobs: 'செயலில் உள்ள திட்டமிடப்பட்ட வேலைகள் இல்லை.',
+    openPanel: 'திற ▼',
+    closePanel: 'மூடு ▲',
     availableJobs: 'கிடைக்கும் வேலைகள்',
+    noAvailableJobs: 'அருகில் இப்போது வேலைகள் எதுவும் இல்லை.',
+    sort: 'வரிசை:',
+    sortDistance: 'உங்களிடமிருந்து தூரம்',
+    sortDate: 'தேதி',
+    sortPayHigh: 'ஊதியம்: அதிகம் முதல் குறைவு',
+    sortPayLow: 'ஊதியம்: குறைவு முதல் அதிகம்',
+    searchJobsLabel: 'வேலைகளைத் தேடுங்கள் (தேதி, நேரம், இடம், பெயர்)',
+    searchJobsPlaceholder: 'தேதி, நேரம், இடம் அல்லது பெயரால் தேடுங்கள்...',
+    sortDateWise: 'தேதி வாரியாக',
+    sortCompleted: 'முடிந்தது',
+    sortCancelledByYou: 'நீங்கள் ரத்து செய்தவை',
+    sortAutoCancelled: 'தானாக ரத்து',
+    noMatchingActiveJobs: 'பொருந்தும் செயலில் உள்ள வேலைகள் இல்லை.',
+    noHistoryJobs: 'வரலாற்றில் இன்னும் முடிந்த அல்லது ரத்து செய்யப்பட்ட வேலைகள் இல்லை.',
+    sortCancelled: 'ரத்து செய்யப்பட்டது',
+    yourUsernameName: 'உங்கள் பயனர்பெயர் / பெயர்',
+    searchPeopleLabel: 'நபர்களைத் தேடுங்கள் (பெயர், பயனர்பெயர், எண்)',
+    searchPeoplePlaceholder: 'பெயர், பயனர்பெயர் அல்லது எண்ணால் தேடுங்கள்...',
+    messageCentre: 'செய்தி மையம்',
+    openFullScreen: 'முழு திரையில் திற',
+    noMessagesYet: 'இதுவரை செய்திகள் இல்லை.',
     activeJobs: 'செயலில் உள்ள வேலைகள்',
     history: 'வரலாறு',
     messages: 'செய்திகள்',
@@ -228,8 +353,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'వెతకండి',
     clear: 'క్లియర్',
     suggestions: 'సూచనలు',
+    suggestionsEmpty: 'మీ పనిని పూర్తి చేసిన వారు కనెక్ట్ అవ్వడానికి ఇక్కడ కనిపిస్తారు.',
     activeJobsSchedule: 'యాక్టివ్ జాబ్స్ & షెడ్యూల్',
+    noScheduledJobs: 'యాక్టివ్ షెడ్యూల్డ్ జాబ్స్ లేవు.',
+    openPanel: 'తెరవండి ▼',
+    closePanel: 'మూసివేయండి ▲',
     availableJobs: 'అందుబాటులో ఉన్న జాబ్స్',
+    noAvailableJobs: 'ప్రస్తుతం దగ్గరలో జాబ్స్ ఏవీ అందుబాటులో లేవు.',
+    sort: 'క్రమం:',
+    sortDistance: 'మీ నుండి దూరం',
+    sortDate: 'తేదీ',
+    sortPayHigh: 'చెల్లింపు: ఎక్కువ నుండి తక్కువ',
+    sortPayLow: 'చెల్లింపు: తక్కువ నుండి ఎక్కువ',
+    searchJobsLabel: 'జాబ్స్ వెతకండి (తేదీ, సమయం, స్థలం, పేరు)',
+    searchJobsPlaceholder: 'తేదీ, సమయం, స్థలం లేదా పేరుతో వెతకండి...',
+    sortDateWise: 'తేదీ వారీగా',
+    sortCompleted: 'పూర్తయింది',
+    sortCancelledByYou: 'మీరు రద్దు చేసినవి',
+    sortAutoCancelled: 'ఆటో-రద్దు',
+    noMatchingActiveJobs: 'సరిపోయే యాక్టివ్ జాబ్స్ లేవు.',
+    noHistoryJobs: 'హిస్టరీలో ఇంకా పూర్తయిన లేదా రద్దు చేసిన జాబ్స్ లేవు.',
+    sortCancelled: 'రద్దు చేసినవి',
+    yourUsernameName: 'మీ యూజర్‌నేమ్ / పేరు',
+    searchPeopleLabel: 'వ్యక్తులను వెతకండి (పేరు, యూజర్‌నేమ్, ఫోన్)',
+    searchPeoplePlaceholder: 'పేరు, యూజర్‌నేమ్ లేదా ఫోన్‌తో వెతకండి...',
+    messageCentre: 'మెసేజ్ సెంటర్',
+    openFullScreen: 'పూర్తి స్క్రీన్ తెరవండి',
+    noMessagesYet: 'ఇంకా మెసేజ్‌లు లేవు.',
     activeJobs: 'యాక్టివ్ జాబ్స్',
     history: 'చరిత్ర',
     messages: 'సందేశాలు',
@@ -257,14 +407,39 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     sendOtp: 'OTP পাঠান',
     jobPost: 'জব পোস্ট',
     jobFind: 'জব খুঁজুন',
-    tapToSwitch: 'পরিবর্তন করতে ট্যাপ করুন',
+    tapToSwitch: 'বদল করতে ট্যাপ করুন',
     postNewJob: '+ নতুন জব পোস্ট করুন',
     closePostForm: '✕ ফর্ম বন্ধ করুন',
     search: 'খুঁজুন',
     clear: 'মুছুন',
     suggestions: 'পরামর্শ',
+    suggestionsEmpty: 'যারা আপনার কাজ শেষ করবেন তারা কানেক্ট করার পরামর্শ হিসেবে এখানে দেখাবে।',
     activeJobsSchedule: 'সক্রিয় কাজ ও সময়সূচী',
+    noScheduledJobs: 'কোনো সক্রিয় নির্ধারিত কাজ নেই।',
+    openPanel: 'খুলুন ▼',
+    closePanel: 'বন্ধ করুন ▲',
     availableJobs: 'উপলব্ধ জব',
+    noAvailableJobs: 'কাছাকাছি এখন কোনো উপলব্ধ জব নেই।',
+    sort: 'সাজান:',
+    sortDistance: 'আপনার থেকে দূরত্ব',
+    sortDate: 'তারিখ',
+    sortPayHigh: 'বেতন: বেশি থেকে কম',
+    sortPayLow: 'বেতন: কম থেকে বেশি',
+    searchJobsLabel: 'জব খুঁজুন (তারিখ, সময়, স্থান, নাম)',
+    searchJobsPlaceholder: 'তারিখ, সময়, স্থান বা নাম দিয়ে খুঁজুন...',
+    sortDateWise: 'তারিখ অনুযায়ী',
+    sortCompleted: 'সম্পন্ন',
+    sortCancelledByYou: 'আপনার বাতিল করা',
+    sortAutoCancelled: 'স্বয়ংক্রিয় বাতিল',
+    noMatchingActiveJobs: 'কোনো মিলে যাওয়া সক্রিয় কাজ নেই।',
+    noHistoryJobs: 'হিস্ট্রিতে এখনো কোনো সম্পন্ন বা বাতিল কাজ নেই।',
+    sortCancelled: 'বাতিল',
+    yourUsernameName: 'আপনার ইউজারনেম / নাম',
+    searchPeopleLabel: 'মানুষ খুঁজুন (নাম, ইউজারনেম, মোবাইল নম্বর)',
+    searchPeoplePlaceholder: 'নাম, ইউজারনেম বা ফোন দিয়ে খুঁজুন...',
+    messageCentre: 'মেসেজ সেন্টার',
+    openFullScreen: 'ফুল স্ক্রিন খুলুন',
+    noMessagesYet: 'এখনো কোনো বার্তা নেই।',
     activeJobs: 'সক্রিয় জব',
     history: 'ইতিহাস',
     messages: 'বার্তা',
@@ -298,8 +473,33 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     search: 'ਖੋਜੋ',
     clear: 'ਸਾਫ਼ ਕਰੋ',
     suggestions: 'ਸੁਝਾਅ',
+    suggestionsEmpty: 'ਜੋ ਲੋਕ ਤੁਹਾਡਾ ਕੰਮ ਪੂਰਾ ਕਰਨਗੇ, ਉਹ ਕਨੈਕਟ ਕਰਨ ਲਈ ਇੱਥੇ ਸੁਝਾਅ ਵਜੋਂ ਦਿਖਣਗੇ।',
     activeJobsSchedule: 'ਸਰਗਰਮ ਕੰਮ ਅਤੇ ਸਮਾਂ-ਸਾਰਣੀ',
+    noScheduledJobs: 'ਕੋਈ ਸਰਗਰਮ ਸ਼ੈਡਿਊਲਡ ਜੌਬ ਨਹੀਂ ਹੈ।',
+    openPanel: 'ਖੋਲ੍ਹੋ ▼',
+    closePanel: 'ਬੰਦ ਕਰੋ ▲',
     availableJobs: 'ਉਪਲਬਧ ਜੌਬਜ਼',
+    noAvailableJobs: 'ਨੇੜੇ ਹੁਣ ਕੋਈ ਉਪਲਬਧ ਜੌਬ ਨਹੀਂ ਹੈ।',
+    sort: 'ਕ੍ਰਮ:',
+    sortDistance: 'ਤੁਹਾਡੇ ਤੋਂ ਦੂਰੀ',
+    sortDate: 'ਤਾਰੀਖ',
+    sortPayHigh: 'ਤਨਖ਼ਾਹ: ਵੱਧ ਤੋਂ ਘੱਟ',
+    sortPayLow: 'ਤਨਖ਼ਾਹ: ਘੱਟ ਤੋਂ ਵੱਧ',
+    searchJobsLabel: 'ਜੌਬ ਲੱਭੋ (ਤਾਰੀਖ, ਸਮਾਂ, ਥਾਂ, ਨਾਮ)',
+    searchJobsPlaceholder: 'ਤਾਰੀਖ, ਸਮਾਂ, ਥਾਂ ਜਾਂ ਨਾਮ ਨਾਲ ਲੱਭੋ...',
+    sortDateWise: 'ਤਾਰੀਖ ਮੁਤਾਬਕ',
+    sortCompleted: 'ਮੁਕੰਮਲ',
+    sortCancelledByYou: 'ਤੁਹਾਡੇ ਵੱਲੋਂ ਰੱਦ',
+    sortAutoCancelled: 'ਆਟੋ-ਰੱਦ',
+    noMatchingActiveJobs: 'ਕੋਈ ਮੇਲ ਖਾਂਦੀ ਸਰਗਰਮ ਜੌਬ ਨਹੀਂ ਹੈ।',
+    noHistoryJobs: 'ਹਿਸਟਰੀ ਵਿੱਚ ਅਜੇ ਕੋਈ ਮੁਕੰਮਲ ਜਾਂ ਰੱਦ ਜੌਬ ਨਹੀਂ ਹੈ।',
+    sortCancelled: 'ਰੱਦ',
+    yourUsernameName: 'ਤੁਹਾਡਾ ਯੂਜ਼ਰਨੇਮ / ਨਾਮ',
+    searchPeopleLabel: 'ਲੋਕ ਲੱਭੋ (ਨਾਮ, ਯੂਜ਼ਰਨੇਮ, ਮੋਬਾਈਲ ਨੰਬਰ)',
+    searchPeoplePlaceholder: 'ਨਾਮ, ਯੂਜ਼ਰਨੇਮ ਜਾਂ ਫ਼ੋਨ ਨਾਲ ਲੱਭੋ...',
+    messageCentre: 'ਮੈਸੇਜ ਸੈਂਟਰ',
+    openFullScreen: 'ਪੂਰੀ ਸਕਰੀਨ ਖੋਲ੍ਹੋ',
+    noMessagesYet: 'ਅਜੇ ਕੋਈ ਸੁਨੇਹਾ ਨਹੀਂ ਹੈ।',
     activeJobs: 'ਸਰਗਰਮ ਜੌਬਜ਼',
     history: 'ਇਤਿਹਾਸ',
     messages: 'ਸੁਨੇਹੇ',
@@ -2417,7 +2617,6 @@ export default function KaamApp() {
           </div>
         )}
 
-        {/* 1. MenuModal inside Profile Screen */}
         <MenuModal
           activeModal={activeMenuModal}
           onClose={() => setActiveMenuModal(null)}
@@ -2674,7 +2873,7 @@ export default function KaamApp() {
               <h3 className="text-sm font-extrabold">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  People who complete your jobs will appear here as suggestions to connect.
+                  {t('suggestionsEmpty')}
                 </p>
               ) : (
                 completedMyJobsPeople.map((person) => {
@@ -2712,6 +2911,7 @@ export default function KaamApp() {
             <WorkerJobRequestsPanel
               currentUserId={session?.user?.id}
               refreshKey={providerRefreshKey}
+              lang={appLanguage}
               onUpdated={() => {
                 setProviderRefreshKey((k) => k + 1);
                 if (session?.user?.id) loadEverything(session.user.id);
@@ -2730,13 +2930,13 @@ export default function KaamApp() {
                 className="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-black flex items-center justify-between"
               >
                 <span>{t('activeJobsSchedule')} ({scheduledWorkerApps.length})</span>
-                <span>{showWorkerScheduled ? 'Close ▲' : 'Open ▼'}</span>
+                <span>{showWorkerScheduled ? t('closePanel') : t('openPanel')}</span>
               </button>
 
               {showWorkerScheduled && (
                 <div className="space-y-2 pt-1">
                   {scheduledWorkerApps.length === 0 ? (
-                    <p className="text-xs text-slate-500 py-2">No active scheduled jobs.</p>
+                    <p className="text-xs text-slate-500 py-2">{t('noScheduledJobs')}</p>
                   ) : (
                     scheduledWorkerApps.map((app) => (
                       <div
@@ -2766,23 +2966,23 @@ export default function KaamApp() {
                 <h2 className="text-base font-black">{t('availableJobs')}</h2>
                 <div className="flex justify-end mt-1.5">
                   <label className="inline-flex items-center gap-1.5 text-xs font-extrabold">
-                    <span>Sort:</span>
+                    <span>{t('sort')}</span>
                     <select
                       value={findSortBy}
                       onChange={(e) => setFindSortBy(e.target.value as any)}
                       className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold outline-none"
                     >
-                      <option value="distance">Distance from you</option>
-                      <option value="date">Date</option>
-                      <option value="pay_high">Pay: High to Low</option>
-                      <option value="pay_low">Pay: Low to High</option>
+                      <option value="distance">{t('sortDistance')}</option>
+                      <option value="date">{t('sortDate')}</option>
+                      <option value="pay_high">{t('sortPayHigh')}</option>
+                      <option value="pay_low">{t('sortPayLow')}</option>
                     </select>
                   </label>
                 </div>
               </div>
 
               {sortedAvailableJobs.length === 0 ? (
-                <p className="text-xs text-slate-500 py-4">No available jobs nearby right now.</p>
+                <p className="text-xs text-slate-500 py-4">{t('noAvailableJobs')}</p>
               ) : (
                 <div className="space-y-2.5">
                   {sortedAvailableJobs.map((job: any) => (
@@ -2819,28 +3019,28 @@ export default function KaamApp() {
           <div className="space-y-4">
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <label htmlFor="your-jobs-search" className="block text-xs font-extrabold">
-                Search Jobs (Date, Time, Place, Name)
+                {t('searchJobsLabel')}
               </label>
               <input
                 id="your-jobs-search"
                 type="text"
                 value={yourJobsSearch}
                 onChange={(e) => setYourJobsSearch(e.target.value)}
-                placeholder="Search by date, time, place, or job/person name..."
+                placeholder={t('searchJobsPlaceholder')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
               />
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-xs font-extrabold">Sort:</span>
+                <span className="text-xs font-extrabold">{t('sort')}</span>
                 <select
                   value={yourJobsSort}
                   onChange={(e) => setYourJobsSort(e.target.value as any)}
                   className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold"
                 >
-                  <option value="date_wise">Date Wise</option>
-                  <option value="completed_only">Completed</option>
-                  <option value="cancelled_by_you">Cancelled by You</option>
-                  <option value="auto_cancelled">Auto-Cancelled</option>
+                  <option value="date_wise">{t('sortDateWise')}</option>
+                  <option value="completed_only">{t('sortCompleted')}</option>
+                  <option value="cancelled_by_you">{t('sortCancelledByYou')}</option>
+                  <option value="auto_cancelled">{t('sortAutoCancelled')}</option>
                 </select>
               </div>
             </div>
@@ -2848,7 +3048,7 @@ export default function KaamApp() {
             <section className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
               <h3 className="text-sm font-black">{t('activeJobs')}</h3>
               {yourJobsSplit.activeJobs.length === 0 ? (
-                <p className="text-xs text-slate-500 py-3">No matching active jobs.</p>
+                <p className="text-xs text-slate-500 py-3">{t('noMatchingActiveJobs')}</p>
               ) : (
                 yourJobsSplit.activeJobs.map((job: any) => (
                   <div
@@ -2886,14 +3086,14 @@ export default function KaamApp() {
                   onChange={(e) => setHistorySort(e.target.value as any)}
                   className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold"
                 >
-                  <option value="date">Sort: Date</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="date">{t('sort')} {t('sortDate')}</option>
+                  <option value="completed">{t('sortCompleted')}</option>
+                  <option value="cancelled">{t('sortCancelled')}</option>
                 </select>
               </div>
 
               {yourJobsSplit.historyJobs.length === 0 ? (
-                <p className="text-xs text-slate-500 py-3">No completed or cancelled jobs in history yet.</p>
+                <p className="text-xs text-slate-500 py-3">{t('noHistoryJobs')}</p>
               ) : (
                 yourJobsSplit.historyJobs.map((item: any) => (
                   <div
@@ -2929,7 +3129,7 @@ export default function KaamApp() {
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Your Username / Name
+                  {t('yourUsernameName')}
                 </p>
                 <p className="text-base font-black">
                   @{profile?.username || (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')} •{' '}
@@ -2939,14 +3139,14 @@ export default function KaamApp() {
 
               <div>
                 <label htmlFor="connect-search" className="block text-xs font-extrabold mb-1">
-                  Search People (Name, Username, Mobile Number)
+                  {t('searchPeopleLabel')}
                 </label>
                 <input
                   id="connect-search"
                   type="text"
                   value={connectSearchQuery}
                   onChange={(e) => setConnectSearchQuery(e.target.value)}
-                  placeholder="Search by name, username, or phone..."
+                  placeholder={t('searchPeoplePlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm outline-none"
                 />
               </div>
@@ -2983,7 +3183,7 @@ export default function KaamApp() {
                               }}
                               className="px-2.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
                             >
-                              Message
+                              {t('messages')}
                             </button>
                             {isConnected ? (
                               <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
@@ -3006,13 +3206,13 @@ export default function KaamApp() {
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black">Message Centre</h3>
+                <h3 className="text-sm font-black">{t('messageCentre')}</h3>
                 <button
                   type="button"
                   onClick={() => setShowMessagesModal(true)}
                   className="text-xs font-extrabold text-blue-600 dark:text-sky-400"
                 >
-                  Open Full Screen
+                  {t('openFullScreen')}
                 </button>
               </div>
 
@@ -3033,7 +3233,7 @@ export default function KaamApp() {
                   });
                   const list = Array.from(partnersMap.values());
                   if (list.length === 0) {
-                    return <p className="text-xs text-slate-500">No messages yet.</p>;
+                    return <p className="text-xs text-slate-500">{t('noMessagesYet')}</p>;
                   }
                   return list.map((p) => (
                     <button
@@ -3057,7 +3257,7 @@ export default function KaamApp() {
               <h3 className="text-sm font-black">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
                 <p className="text-xs text-slate-500">
-                  People who complete your jobs will appear here to connect.
+                  {t('suggestionsEmpty')}
                 </p>
               ) : (
                 completedMyJobsPeople.map((person) => {
@@ -3560,7 +3760,7 @@ export default function KaamApp() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 min-h-[380px] max-h-[65vh]">
               <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 pb-3 md:pb-0 md:pr-3 overflow-y-auto space-y-2">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">
-                  Chats
+                  {t('messages')}
                 </div>
                 {(() => {
                   const chatPartnersMap = new Map<string, any>();
@@ -3592,7 +3792,7 @@ export default function KaamApp() {
                   if (chatPartners.length === 0) {
                     return (
                       <p className="text-xs text-slate-500 px-1 py-2">
-                        Connect with people or message a provider to start chatting.
+                        {t('noMessagesYet')}
                       </p>
                     );
                   }
@@ -3628,10 +3828,10 @@ export default function KaamApp() {
                 {!selectedChatUser ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center px-4 py-8 rounded-2xl bg-slate-50/70 dark:bg-slate-950/50 border border-dashed border-slate-200 dark:border-slate-800">
                     <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                      Your Messages
+                      {t('messages')}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Select a user from the left to start chatting.
+                      {t('noMessagesYet')}
                     </p>
                   </div>
                 ) : (
@@ -3680,7 +3880,7 @@ export default function KaamApp() {
                         type="text"
                         value={chatText}
                         onChange={(e) => setChatText(e.target.value)}
-                        placeholder="Type message..."
+                        placeholder={`${t('messages')}...`}
                         className="flex-1 px-4 py-2 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 outline-none focus:border-blue-500 dark:focus:border-sky-400"
                       />
                       <button
@@ -3698,7 +3898,6 @@ export default function KaamApp() {
         </div>
       )}
 
-      {/* 2. MenuModal at the bottom of Main Screen */}
       <MenuModal
         activeModal={activeMenuModal}
         onClose={() => setActiveMenuModal(null)}

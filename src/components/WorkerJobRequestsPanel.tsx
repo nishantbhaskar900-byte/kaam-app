@@ -2,12 +2,297 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import type { AppLanguage } from '@/app/page';
 
 const THIRTY_MIN_MS = 30 * 60 * 1000;
+
+const PANEL_TEXT: Record<AppLanguage, Record<string, string>> = {
+  en: {
+    requests: 'Requests',
+    subtitle: 'Latest requests on top • Respond or negotiate within 30 minutes',
+    active: 'Active',
+    empty: 'No new direct job requests right now.',
+    directRequest: 'Direct job request',
+    accept: 'Accept',
+    reject: 'Reject',
+    negotiate: 'Negotiate',
+    close: 'Close',
+    timeLeft: 'Time left:',
+    sender: 'Sender:',
+    senderPhone: 'Sender Phone:',
+    placeOfJob: 'Place of Job:',
+    dateTime: 'Date & Time:',
+    pay: 'Pay:',
+    peopleNeeded: 'People Needed:',
+    description: 'Description:',
+    noDescription: 'No description',
+    callSender: 'Call Sender',
+    messageSender: 'Message Sender',
+    chooseNegotiate: 'Choose What to Negotiate:',
+    morePeople: 'More People',
+    changePay: 'Change Pay',
+    dateTimeOption: 'Date / Time',
+    proposedPeople: 'Proposed People Needed',
+    proposedPay: 'Proposed Pay per Person (₹)',
+    newDate: 'New Date',
+    newTime: 'New Time',
+    optionalNote: 'Optional Note to Sender',
+    notePlaceholder: 'Add extra detail for sender...',
+    sending: 'Sending...',
+    sendNegotiation: 'Send Negotiation Message to Sender',
+    negotiationSentAlert: 'Negotiation message sent to sender!',
+  },
+  hi: {
+    requests: 'रिक्वेस्ट्स',
+    subtitle: 'नई रिक्वेस्ट सबसे ऊपर • 30 मिनट के अंदर जवाब दें या नेगोशिएट करें',
+    active: 'सक्रिय',
+    empty: 'अभी कोई नई सीधी जॉब रिक्वेस्ट नहीं है।',
+    directRequest: 'सीधी जॉब रिक्वेस्ट',
+    accept: 'स्वीकार करें',
+    reject: 'अस्वीकार करें',
+    negotiate: 'नेगोशिएट',
+    close: 'बंद करें',
+    timeLeft: 'बचा समय:',
+    sender: 'भेजने वाला:',
+    senderPhone: 'भेजने वाले का फ़ोन:',
+    placeOfJob: 'काम की जगह:',
+    dateTime: 'तारीख और समय:',
+    pay: 'वेतन:',
+    peopleNeeded: 'ज़रूरी लोग:',
+    description: 'विवरण:',
+    noDescription: 'कोई विवरण नहीं',
+    callSender: 'कॉल करें',
+    messageSender: 'मैसेज भेजें',
+    chooseNegotiate: 'क्या नेगोशिएट करना है चुनें:',
+    morePeople: 'ज़्यादा लोग',
+    changePay: 'वेतन बदलें',
+    dateTimeOption: 'तारीख / समय',
+    proposedPeople: 'प्रस्तावित लोग',
+    proposedPay: 'प्रस्तावित वेतन प्रति व्यक्ति (₹)',
+    newDate: 'नई तारीख',
+    newTime: 'नया समय',
+    optionalNote: 'भेजने वाले के लिए अतिरिक्त नोट',
+    notePlaceholder: 'अतिरिक्त जानकारी लिखें...',
+    sending: 'भेजा जा रहा है...',
+    sendNegotiation: 'नेगोशिएशन मैसेज भेजें',
+    negotiationSentAlert: 'नेगोशिएशन मैसेज भेज दिया गया है!',
+  },
+  gu: {
+    requests: 'રિક્વેસ્ટ્સ',
+    subtitle: 'નવી રિક્વેસ્ટ સૌથી ઉપર • 30 મિનિટમાં જવાબ આપો અથવા નેગોશિએટ કરો',
+    active: 'સક્રિય',
+    empty: 'અત્યારે કોઈ નવી સીધી જોબ રિક્વેસ્ટ નથી.',
+    directRequest: 'સીધી જોબ રિક્વેસ્ટ',
+    accept: 'સ્વીકારો',
+    reject: 'નકારો',
+    negotiate: 'નેગોશિએટ',
+    close: 'બંધ કરો',
+    timeLeft: 'બાકી સમય:',
+    sender: 'મોકલનાર:',
+    senderPhone: 'મોકલનારનો ફોન:',
+    placeOfJob: 'કામનું સ્થળ:',
+    dateTime: 'તારીખ અને સમય:',
+    pay: 'પગાર:',
+    peopleNeeded: 'જરૂરી લોકો:',
+    description: 'વિગત:',
+    noDescription: 'કોઈ વિગત નથી',
+    callSender: 'કૉલ કરો',
+    messageSender: 'મેસેજ મોકલો',
+    chooseNegotiate: 'શું નેગોશિએટ કરવું છે તે પસંદ કરો:',
+    morePeople: 'વધુ લોકો',
+    changePay: 'પગાર બદલો',
+    dateTimeOption: 'તારીખ / સમય',
+    proposedPeople: 'સૂચવેલ લોકો',
+    proposedPay: 'સૂચવેલ પગાર પ્રતિ વ્યક્તિ (₹)',
+    newDate: 'નવી તારીખ',
+    newTime: 'નવો સમય',
+    optionalNote: 'મોકલનાર માટે વધારાની નોંધ',
+    notePlaceholder: 'વધારાની માહિતી લખો...',
+    sending: 'મોકલી રહ્યું છે...',
+    sendNegotiation: 'નેગોશિએટ મેસેજ મોકલો',
+    negotiationSentAlert: 'નેગોશિએશન મેસેજ મોકલી દેવામાં આવ્યો છે!',
+  },
+  mr: {
+    requests: 'रिक्वेस्ट्स',
+    subtitle: 'नवीन रिक्वेस्ट सर्वात वर • 30 मिनिटांत प्रतिसाद द्या किंवा चर्चा करा',
+    active: 'सक्रिय',
+    empty: 'सध्या कोणतीही नवीन थेट जॉब रिक्वेस्ट नाही.',
+    directRequest: 'थेट जॉब रिक्वेस्ट',
+    accept: 'स्वीकारा',
+    reject: 'नकारा',
+    negotiate: 'चर्चा करा',
+    close: 'बंद करा',
+    timeLeft: 'उरलेला वेळ:',
+    sender: 'पाठवणारे:',
+    senderPhone: 'पाठवणाऱ्याचा फोन:',
+    placeOfJob: 'कामाचे ठिकाण:',
+    dateTime: 'तारीख आणि वेळ:',
+    pay: 'मानधन:',
+    peopleNeeded: 'आवश्यक माणसे:',
+    description: 'तपशील:',
+    noDescription: 'तपशील उपलब्ध नाही',
+    callSender: 'कॉल करा',
+    messageSender: 'मेसेज पाठवा',
+    chooseNegotiate: 'काय बदलायचे आहे ते निवडा:',
+    morePeople: 'अधिक माणसे',
+    changePay: 'मानधन बदला',
+    dateTimeOption: 'तारीख / वेळ',
+    proposedPeople: 'सुचवलेली माणसे',
+    proposedPay: 'सुचवलेले मानधन प्रति व्यक्ती (₹)',
+    newDate: 'नवीन तारीख',
+    newTime: 'नवीन वेळ',
+    optionalNote: 'पाठवणाऱ्यासाठी अतिरिक्त टीप',
+    notePlaceholder: 'अतिरिक्त माहिती लिहा...',
+    sending: 'पाठवत आहे...',
+    sendNegotiation: 'मेसेज पाठवा',
+    negotiationSentAlert: 'मेसेज पाठवला गेला आहे!',
+  },
+  ta: {
+    requests: 'கோரிக்கைகள்',
+    subtitle: 'புதிய கோரிக்கைகள் முதலில் • 30 நிமிடங்களில் பதிலளிக்கவும் அல்லது பேசுங்கள்',
+    active: 'செயலில்',
+    empty: 'இப்போது புதிய நேரடி வேலை கோரிக்கைகள் இல்லை.',
+    directRequest: 'நேரடி வேலை கோரிக்கை',
+    accept: 'ஏற்கவும்',
+    reject: 'நிராகரிக்கவும்',
+    negotiate: 'பேசவும்',
+    close: 'மூடு',
+    timeLeft: 'மீதமுள்ள நேரம்:',
+    sender: 'அனுப்புநர்:',
+    senderPhone: 'அனுப்புநர் எண்:',
+    placeOfJob: 'வேலை இடம்:',
+    dateTime: 'தேதி & நேரம்:',
+    pay: 'ஊதியம்:',
+    peopleNeeded: 'தேவையான நபர்கள்:',
+    description: 'விவரம்:',
+    noDescription: 'விவரம் இல்லை',
+    callSender: 'அழைக்கவும்',
+    messageSender: 'செய்தி அனுப்பு',
+    chooseNegotiate: 'எதை மாற்ற வேண்டும் எனத் தேர்ந்தெடுக்கவும்:',
+    morePeople: 'கூடுதல் நபர்கள்',
+    changePay: 'ஊதியம் மாற்று',
+    dateTimeOption: 'தேதி / நேரம்',
+    proposedPeople: 'பரிந்துரைத்த நபர்கள்',
+    proposedPay: 'பரிந்துரைத்த ஊதியம் (₹)',
+    newDate: 'புதிய தேதி',
+    newTime: 'புதிய நேரம்',
+    optionalNote: 'கூடுதல் குறிப்பு',
+    notePlaceholder: 'கூடுதல் விவரம் எழுதவும்...',
+    sending: 'அனுப்புகிறது...',
+    sendNegotiation: 'செய்தி அனுப்பவும்',
+    negotiationSentAlert: 'செய்தி அனுப்பப்பட்டது!',
+  },
+  te: {
+    requests: 'రిక్వెస్ట్‌లు',
+    subtitle: 'కొత్త రిక్వెస్ట్‌లు పైన • 30 నిమిషాల్లో స్పందించండి లేదా చర్చించండి',
+    active: 'యాక్టివ్',
+    empty: 'ప్రస్తుతం కొత్త డైరెక్ట్ జాబ్ రిక్వెస్ట్‌లు లేవు.',
+    directRequest: 'డైరెక్ట్ జాబ్ రిక్వెస్ట్',
+    accept: 'అంగీకరించండి',
+    reject: 'తిరస్కరించండి',
+    negotiate: 'చర్చించండి',
+    close: 'మూసివేయండి',
+    timeLeft: 'మిగిలిన సమయం:',
+    sender: 'పంపినవారు:',
+    senderPhone: 'ఫోన్ నంబర్:',
+    placeOfJob: 'పని స్థలం:',
+    dateTime: 'తేదీ & సమయం:',
+    pay: 'చెల్లింపు:',
+    peopleNeeded: 'కావలసిన వ్యక్తులు:',
+    description: 'వివరాలు:',
+    noDescription: 'వివరాలు లేవు',
+    callSender: 'కాల్ చేయండి',
+    messageSender: 'మెసేజ్ పంపండి',
+    chooseNegotiate: 'ఏమి మార్చాలో ఎంచుకోండి:',
+    morePeople: 'మరింత మంది',
+    changePay: 'చెల్లింపు మార్చండి',
+    dateTimeOption: 'తేదీ / సమయం',
+    proposedPeople: 'సూచించిన వ్యక్తులు',
+    proposedPay: 'సూచించిన చెల్లింపు (₹)',
+    newDate: 'కొత్త తేదీ',
+    newTime: 'కొత్త సమయం',
+    optionalNote: 'అదనపు గమనిక',
+    notePlaceholder: 'అదనపు వివరాలు రాయండి...',
+    sending: 'పంపుతోంది...',
+    sendNegotiation: 'మెసేజ్ పంపండి',
+    negotiationSentAlert: 'మెసేజ్ పంపబడింది!',
+  },
+  bn: {
+    requests: 'রিকোয়েস্ট',
+    subtitle: 'নতুন রিকোয়েস্ট উপরে • ৩০ মিনিটের মধ্যে সাড়া দিন বা আলোচনা করুন',
+    active: 'সক্রিয়',
+    empty: 'এখন কোনো নতুন সরাসরি কাজের রিকোয়েস্ট নেই।',
+    directRequest: 'সরাসরি কাজের রিকোয়েস্ট',
+    accept: 'গ্রহণ করুন',
+    reject: 'প্রত্যাখ্যান করুন',
+    negotiate: 'আলোচনা করুন',
+    close: 'বন্ধ করুন',
+    timeLeft: 'বাকি সময়:',
+    sender: 'প্রেরক:',
+    senderPhone: 'প্রেরকের ফোন:',
+    placeOfJob: 'কাজের স্থান:',
+    dateTime: 'তারিখ ও সময়:',
+    pay: 'বেতন:',
+    peopleNeeded: 'প্রয়োজনীয় লোক:',
+    description: 'বিবরণ:',
+    noDescription: 'কোনো বিবরণ নেই',
+    callSender: 'কল করুন',
+    messageSender: 'মেসেজ পাঠান',
+    chooseNegotiate: 'কী পরিবর্তন করতে চান তা বেছে নিন:',
+    morePeople: 'আরও লোক',
+    changePay: 'বেতন পরিবর্তন',
+    dateTimeOption: 'তারিখ / সময়',
+    proposedPeople: 'প্রস্তাবিত লোক',
+    proposedPay: 'প্রস্তাবিত বেতন (₹)',
+    newDate: 'নতুন তারিখ',
+    newTime: 'নতুন সময়',
+    optionalNote: 'অতিরিক্ত নোট',
+    notePlaceholder: 'অতিরিক্ত তথ্য লিখুন...',
+    sending: 'পাঠানো হচ্ছে...',
+    sendNegotiation: 'মেসেজ পাঠান',
+    negotiationSentAlert: 'মেসেজ পাঠানো হয়েছে!',
+  },
+  pa: {
+    requests: 'ਰਿਕਵੈਸਟਾਂ',
+    subtitle: 'ਨਵੀਆਂ ਰਿਕਵੈਸਟਾਂ ਸਭ ਤੋਂ ਉੱਪਰ • 30 ਮਿੰਟਾਂ ਵਿੱਚ ਜਵਾਬ ਦਿਓ ਜਾਂ ਗੱਲਬਾਤ ਕਰੋ',
+    active: 'ਸਰਗਰਮ',
+    empty: 'ਹੁਣੇ ਕੋਈ ਨਵੀਂ ਸਿੱਧੀ ਜੌਬ ਰਿਕਵੈਸਟ ਨਹੀਂ ਹੈ।',
+    directRequest: 'ਸਿੱਧੀ ਜੌਬ ਰਿਕਵੈਸਟ',
+    accept: 'ਮਨਜ਼ੂਰ ਕਰੋ',
+    reject: 'ਰੱਦ ਕਰੋ',
+    negotiate: 'ਗੱਲਬਾਤ ਕਰੋ',
+    close: 'ਬੰਦ ਕਰੋ',
+    timeLeft: 'ਬਚਿਆ ਸਮਾਂ:',
+    sender: 'ਭੇਜਣ ਵਾਲਾ:',
+    senderPhone: 'ਭੇਜਣ ਵਾਲੇ ਦਾ ਫ਼ੋਨ:',
+    placeOfJob: 'ਕੰਮ ਦੀ ਥਾਂ:',
+    dateTime: 'ਤਾਰੀਖ ਅਤੇ ਸਮਾਂ:',
+    pay: 'ਤਨਖ਼ਾਹ:',
+    peopleNeeded: 'ਲੋੜੀਂਦੇ ਲੋਕ:',
+    description: 'ਵੇਰਵਾ:',
+    noDescription: 'ਕੋਈ ਵੇਰਵਾ ਨਹੀਂ',
+    callSender: 'ਕਾਲ ਕਰੋ',
+    messageSender: 'ਮੈਸੇਜ ਭੇਜੋ',
+    chooseNegotiate: 'ਕੀ ਬਦਲਣਾ ਹੈ ਚੁਣੋ:',
+    morePeople: 'ਵੱਧ ਲੋਕ',
+    changePay: 'ਤਨਖ਼ਾਹ ਬਦਲੋ',
+    dateTimeOption: 'ਤਾਰੀਖ / ਸਮਾਂ',
+    proposedPeople: 'ਸੁਝਾਏ ਲੋਕ',
+    proposedPay: 'ਸੁਝਾਈ ਤਨਖ਼ਾਹ (₹)',
+    newDate: 'ਨਵੀਂ ਤਾਰੀਖ',
+    newTime: 'ਨਵਾਂ ਸਮਾਂ',
+    optionalNote: 'ਵਾਧੂ ਨੋਟ',
+    notePlaceholder: 'ਵਾਧੂ ਜਾਣਕਾਰੀ ਲਿਖੋ...',
+    sending: 'ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ...',
+    sendNegotiation: 'ਮੈਸੇਜ ਭੇਜੋ',
+    negotiationSentAlert: 'ਮੈਸੇਜ ਭੇਜ ਦਿੱਤਾ ਗਿਆ ਹੈ!',
+  },
+};
 
 type WorkerJobRequestsPanelProps = {
   currentUserId?: string;
   refreshKey?: number;
+  lang?: AppLanguage;
   onUpdated?: () => void;
   onOpenChat?: (targetUser: { id: string; full_name?: string; phone?: string }, prefillText?: string) => void;
 };
@@ -17,15 +302,19 @@ type NegotiateOption = 'people' | 'pay' | 'datetime' | null;
 export default function WorkerJobRequestsPanel({
   currentUserId,
   refreshKey = 0,
+  lang = 'en',
   onUpdated,
   onOpenChat,
 }: WorkerJobRequestsPanelProps) {
+  const tr = (key: string): string => {
+    return PANEL_TEXT[lang]?.[key] || PANEL_TEXT.en[key] || key;
+  };
+
   const [requests, setRequests] = useState<any[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, { full_name: string; phone?: string }>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(false);
 
-  // Detail modal & negotiation state
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null);
   const [negotiateMode, setNegotiateMode] = useState<NegotiateOption>(null);
   const [proposedPeople, setProposedPeople] = useState<number>(1);
@@ -35,7 +324,6 @@ export default function WorkerJobRequestsPanel({
   const [negotiateNote, setNegotiateNote] = useState<string>('');
   const [sendingNegotiation, setSendingNegotiation] = useState(false);
 
-  // Live 1-second ticker for 30-minute countdown
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
@@ -101,7 +389,6 @@ export default function WorkerJobRequestsPanel({
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  // Auto-expire requests once 30 minutes are over
   useEffect(() => {
     if (requests.length === 0) return;
 
@@ -206,7 +493,7 @@ export default function WorkerJobRequestsPanel({
         })
         .eq('id', selectedRequest.id);
 
-      alert('Negotiation message sender ko bhej diya gaya hai!');
+      alert(tr('negotiationSentAlert'));
       setNegotiateMode(null);
       if (onOpenChat && selectedRequest.hirer_id) {
         onOpenChat(
@@ -221,7 +508,7 @@ export default function WorkerJobRequestsPanel({
       await loadRequests();
       onUpdated?.();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Negotiation send karne mein error aaya.');
+      alert(err instanceof Error ? err.message : 'Error sending negotiation.');
     } finally {
       setSendingNegotiation(false);
     }
@@ -233,19 +520,19 @@ export default function WorkerJobRequestsPanel({
     <section className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-white">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-black">Requests</h2>
+          <h2 className="text-base font-black">{tr('requests')}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Latest requests on top • Respond or negotiate within 30 minutes
+            {tr('subtitle')}
           </p>
         </div>
         <span className="rounded-full bg-blue-50 dark:bg-sky-950/60 text-blue-700 dark:text-sky-300 px-2.5 py-1 text-[11px] font-extrabold">
-          {requests.length} Active
+          {requests.length} {tr('active')}
         </span>
       </div>
 
       {requests.length === 0 ? (
         <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
-          No new direct job requests right now.
+          {tr('empty')}
         </p>
       ) : (
         <div className="space-y-2.5">
@@ -275,7 +562,7 @@ export default function WorkerJobRequestsPanel({
                   </div>
 
                   <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
-                    {req.description || 'Direct job request'}
+                    {req.description || tr('directRequest')}
                   </p>
 
                   <div className="flex items-center justify-between text-xs pt-0.5">
@@ -288,21 +575,20 @@ export default function WorkerJobRequestsPanel({
                   </div>
                 </div>
 
-                {/* Direct Accept / Reject Buttons Below Job Tab */}
                 <div className="flex items-center gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-800/80">
                   <button
                     type="button"
                     onClick={() => handleAction(req, 'accepted')}
                     className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition"
                   >
-                    Accept
+                    {tr('accept')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAction(req, 'rejected')}
                     className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold transition"
                   >
-                    Reject
+                    {tr('reject')}
                   </button>
                 </div>
               </div>
@@ -311,7 +597,6 @@ export default function WorkerJobRequestsPanel({
         </div>
       )}
 
-      {/* FULL REQUEST DETAILS MODAL WITH CALL, MESSAGE, ACCEPT, REJECT & NEGOTIATE */}
       {selectedRequest && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 text-slate-900 dark:text-white shadow-2xl space-y-4">
@@ -319,7 +604,10 @@ export default function WorkerJobRequestsPanel({
               <div>
                 <h3 className="text-base font-black">{selectedRequest.job_type}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Time left: <strong className="text-amber-600 dark:text-amber-400 tabular-nums">{formatCountdown(getRemainingMs(selectedRequest))}</strong>
+                  {tr('timeLeft')}{' '}
+                  <strong className="text-amber-600 dark:text-amber-400 tabular-nums">
+                    {formatCountdown(getRemainingMs(selectedRequest))}
+                  </strong>
                 </p>
               </div>
               <button
@@ -330,7 +618,7 @@ export default function WorkerJobRequestsPanel({
                 }}
                 className="rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-bold"
               >
-                Close
+                {tr('close')}
               </button>
             </div>
 
@@ -343,23 +631,22 @@ export default function WorkerJobRequestsPanel({
               return (
                 <>
                   <div className="rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs space-y-1.5">
-                    <p><strong>Sender:</strong> {sender.full_name}</p>
-                    {sender.phone && <p><strong>Sender Phone:</strong> {sender.phone}</p>}
-                    <p><strong>Place of Job:</strong> {selectedRequest.location_name || 'Nearby Area'}</p>
-                    <p><strong>Date & Time:</strong> {selectedRequest.work_date || 'N/A'} at {selectedRequest.work_time || 'N/A'}</p>
-                    <p><strong>Pay:</strong> ₹{selectedRequest.pay_per_person || 0}</p>
-                    <p><strong>People Needed:</strong> {selectedRequest.people_needed || 1}</p>
-                    <p><strong>Description:</strong> {selectedRequest.description || 'No description'}</p>
+                    <p><strong>{tr('sender')}</strong> {sender.full_name}</p>
+                    {sender.phone && <p><strong>{tr('senderPhone')}</strong> {sender.phone}</p>}
+                    <p><strong>{tr('placeOfJob')}</strong> {selectedRequest.location_name || 'Nearby Area'}</p>
+                    <p><strong>{tr('dateTime')}</strong> {selectedRequest.work_date || 'N/A'} • {selectedRequest.work_time || 'N/A'}</p>
+                    <p><strong>{tr('pay')}</strong> ₹{selectedRequest.pay_per_person || 0}</p>
+                    <p><strong>{tr('peopleNeeded')}</strong> {selectedRequest.people_needed || 1}</p>
+                    <p><strong>{tr('description')}</strong> {selectedRequest.description || tr('noDescription')}</p>
                   </div>
 
-                  {/* Call & Message Sender */}
                   <div className="grid grid-cols-2 gap-2">
                     {sender.phone ? (
                       <a
                         href={`tel:${sender.phone}`}
                         className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-extrabold"
                       >
-                        📞 Call Sender
+                        📞 {tr('callSender')}
                       </a>
                     ) : (
                       <button
@@ -367,7 +654,7 @@ export default function WorkerJobRequestsPanel({
                         disabled
                         className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 opacity-50 text-xs font-extrabold"
                       >
-                        📞 Call Sender
+                        📞 {tr('callSender')}
                       </button>
                     )}
 
@@ -384,42 +671,40 @@ export default function WorkerJobRequestsPanel({
                       }}
                       className="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold"
                     >
-                      💬 Message Sender
+                      💬 {tr('messageSender')}
                     </button>
                   </div>
 
-                  {/* Accept / Reject / Negotiate */}
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => handleAction(selectedRequest, 'accepted')}
                       className="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold"
                     >
-                      Accept
+                      {tr('accept')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAction(selectedRequest, 'rejected')}
                       className="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold"
                     >
-                      Reject
+                      {tr('reject')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setNegotiateMode((prev) => (prev ? null : 'pay'))}
                       className="py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold"
                     >
-                      Negotiate
+                      {tr('negotiate')}
                     </button>
                   </div>
 
-                  {/* Negotiation Options: More People | Change Pay | Change Date/Time */}
                   {negotiateMode && (
                     <form
                       onSubmit={handleSendNegotiationMessage}
                       className="rounded-2xl border border-amber-300/60 dark:border-amber-700/50 bg-amber-50/70 dark:bg-slate-950 p-3.5 space-y-3"
                     >
-                      <p className="text-xs font-extrabold">Choose What to Negotiate:</p>
+                      <p className="text-xs font-extrabold">{tr('chooseNegotiate')}</p>
                       <div className="grid grid-cols-3 gap-1.5">
                         <button
                           type="button"
@@ -430,7 +715,7 @@ export default function WorkerJobRequestsPanel({
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          More People
+                          {tr('morePeople')}
                         </button>
                         <button
                           type="button"
@@ -441,7 +726,7 @@ export default function WorkerJobRequestsPanel({
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          Change Pay
+                          {tr('changePay')}
                         </button>
                         <button
                           type="button"
@@ -452,13 +737,13 @@ export default function WorkerJobRequestsPanel({
                               : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          Date / Time
+                          {tr('dateTimeOption')}
                         </button>
                       </div>
 
                       {negotiateMode === 'people' && (
                         <div>
-                          <label className="block text-[11px] font-bold mb-1">Proposed People Needed</label>
+                          <label className="block text-[11px] font-bold mb-1">{tr('proposedPeople')}</label>
                           <input
                             type="number"
                             min={1}
@@ -471,7 +756,7 @@ export default function WorkerJobRequestsPanel({
 
                       {negotiateMode === 'pay' && (
                         <div>
-                          <label className="block text-[11px] font-bold mb-1">Proposed Pay per Person (₹)</label>
+                          <label className="block text-[11px] font-bold mb-1">{tr('proposedPay')}</label>
                           <input
                             type="number"
                             min={1}
@@ -485,7 +770,7 @@ export default function WorkerJobRequestsPanel({
                       {negotiateMode === 'datetime' && (
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-[11px] font-bold mb-1">New Date</label>
+                            <label className="block text-[11px] font-bold mb-1">{tr('newDate')}</label>
                             <input
                               type="date"
                               value={proposedDate}
@@ -494,7 +779,7 @@ export default function WorkerJobRequestsPanel({
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold mb-1">New Time</label>
+                            <label className="block text-[11px] font-bold mb-1">{tr('newTime')}</label>
                             <input
                               type="time"
                               value={proposedTime}
@@ -506,12 +791,12 @@ export default function WorkerJobRequestsPanel({
                       )}
 
                       <div>
-                        <label className="block text-[11px] font-bold mb-1">Optional Note to Sender</label>
+                        <label className="block text-[11px] font-bold mb-1">{tr('optionalNote')}</label>
                         <input
                           type="text"
                           value={negotiateNote}
                           onChange={(e) => setNegotiateNote(e.target.value)}
-                          placeholder="Add extra detail for sender..."
+                          placeholder={tr('notePlaceholder')}
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                         />
                       </div>
@@ -521,7 +806,7 @@ export default function WorkerJobRequestsPanel({
                         disabled={sendingNegotiation}
                         className="w-full py-2.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
                       >
-                        {sendingNegotiation ? 'Sending...' : 'Send Negotiation Message to Sender'}
+                        {sendingNegotiation ? tr('sending') : tr('sendNegotiation')}
                       </button>
                     </form>
                   )}
