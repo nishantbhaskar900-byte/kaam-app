@@ -1439,7 +1439,6 @@ export default function KaamApp() {
       phone: cleanAuthPhone,
       password: password.trim(),
       options: {
-        email: cleanEmail,
         data: { email: cleanEmail, phone: cleanAuthPhone },
       },
     });
