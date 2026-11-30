@@ -180,7 +180,7 @@ export default function FirstTimeOnboarding({
     const cleanPhone = phone.trim();
     if (!cleanName || !cleanPhone) {
       setStep('profile');
-      setFormError('Please complete your name and phone first.');
+      setFormError('Please enter your name and mobile number first.');
       return;
     }
 
@@ -193,6 +193,7 @@ export default function FirstTimeOnboarding({
             full_name: cleanName,
             phone: cleanPhone,
             role: 'hirer',
+            onboarding_completed: true,
           },
           { onConflict: 'id' }
         );
@@ -206,7 +207,7 @@ export default function FirstTimeOnboarding({
     const cleanPhone = phone.trim();
     if (!cleanName || !cleanPhone) {
       setStep('profile');
-      setFormError('Please complete your name and phone first.');
+      setFormError('Please enter your name and mobile number first.');
       return;
     }
     setFormError('');
@@ -220,7 +221,7 @@ export default function FirstTimeOnboarding({
     const cleanRole = primaryRole.trim();
 
     if (!cleanRole) {
-      setFormError('Please select or enter your main job / work role.');
+      setFormError('Please select or enter your primary work role.');
       return;
     }
 
@@ -246,6 +247,7 @@ export default function FirstTimeOnboarding({
               phone: cleanPhone,
               role: 'seeker',
               primary_skill: cleanRole,
+              onboarding_completed: true,
             },
             { onConflict: 'id' }
           );
@@ -265,7 +267,7 @@ export default function FirstTimeOnboarding({
           );
       }
     } catch {
-      // localStorage fallback still saves card cleanly
+      // Fallback to local state if service_providers is unavailable
     } finally {
       setSavingCard(false);
     }
@@ -279,7 +281,6 @@ export default function FirstTimeOnboarding({
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4 overflow-y-auto">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-800 shadow-2xl space-y-4">
-        {/* Top Progress Bar */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -287,10 +288,10 @@ export default function FirstTimeOnboarding({
                 Step {stepIndex} of {step === 'seeker_card' ? 4 : 3} • Quick Setup
               </p>
               <h2 className="text-lg font-black">
-                {step === 'profile' && 'Apni Basic Profile Banayein'}
-                {step === 'permissions' && 'Zaroori Permissions'}
-                {step === 'role' && 'Aap Kaun Hain?'}
-                {step === 'seeker_card' && 'Apna Job Card Bharain'}
+                {step === 'profile' && 'Create Your Basic Profile'}
+                {step === 'permissions' && 'Required Permissions'}
+                {step === 'role' && 'How Will You Use Kaam Connect?'}
+                {step === 'seeker_card' && 'Complete Your Work Card'}
               </h2>
             </div>
 
@@ -325,11 +326,10 @@ export default function FirstTimeOnboarding({
           </div>
         )}
 
-        {/* STEP 1: BASIC PROFILE */}
         {step === 'profile' && (
           <form onSubmit={handleProfileNext} className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Shuru karne ke liye apna naam aur mobile number daalein taaki log aapse aasani se connect kar sakein.
+              Enter your name and mobile number so people nearby can connect with you easily.
             </p>
 
             <div>
@@ -339,7 +339,7 @@ export default function FirstTimeOnboarding({
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Apna poora naam likhein"
+                placeholder="Enter your full name"
                 className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
               />
             </div>
@@ -351,7 +351,7 @@ export default function FirstTimeOnboarding({
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit mobile number"
+                placeholder="Enter your mobile number"
                 className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
               />
             </div>
@@ -366,18 +366,17 @@ export default function FirstTimeOnboarding({
           </form>
         )}
 
-        {/* STEP 2: PERMISSIONS */}
         {step === 'permissions' && (
           <div className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Aas-paas ke kaam, sahi location directions, aur naye messages/requests ke alerts ke liye permissions dein.
+              Enable location for nearby jobs and map directions, and notifications for real-time updates.
             </p>
 
             <div className="rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 p-3.5 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-extrabold">📍 Location Access</p>
+                <p className="text-xs font-extrabold">Location Access</p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Nearby jobs dikhane aur Maps directions ke liye.
+                  Used to find nearby work and show map directions.
                 </p>
               </div>
               <button
@@ -391,7 +390,7 @@ export default function FirstTimeOnboarding({
                 }`}
               >
                 {locationStatus === 'granted'
-                  ? '✓ Allowed'
+                  ? 'Allowed'
                   : locationStatus === 'denied'
                     ? 'Retry'
                     : 'Allow'}
@@ -400,9 +399,9 @@ export default function FirstTimeOnboarding({
 
             <div className="rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 p-3.5 flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-extrabold">🔔 Notifications</p>
+                <p className="text-xs font-extrabold">Notifications</p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Nayi job request ya message aane par turant alert ke liye.
+                  Used to alert you about new job requests and messages.
                 </p>
               </div>
               <button
@@ -416,7 +415,7 @@ export default function FirstTimeOnboarding({
                 }`}
               >
                 {notificationStatus === 'granted'
-                  ? '✓ Allowed'
+                  ? 'Allowed'
                   : notificationStatus === 'denied'
                     ? 'Skipped'
                     : 'Allow'}
@@ -442,11 +441,10 @@ export default function FirstTimeOnboarding({
           </div>
         )}
 
-        {/* STEP 3: HIRER OR SEEKER */}
         {step === 'role' && (
           <div className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Abhi aap kis kaam ke liye aaye hain? (Aap baad mein bhi dono modes ka use kar sakte hain.)
+              Choose how you want to start. You can switch between both modes anytime.
             </p>
 
             <button
@@ -456,14 +454,14 @@ export default function FirstTimeOnboarding({
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-black text-slate-900 dark:text-white">
-                  🧑‍💼 I am a Hirer (Kaam Denewala)
+                  I am a Hirer
                 </span>
                 <span className="text-xs font-extrabold text-blue-600 dark:text-sky-400">
                   Job Post →
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Seedha Job Post mode khulega. Job post karte waqt profile details poori check hongi.
+                Open Job Post mode to post daily work and find local workers.
               </p>
             </button>
 
@@ -474,14 +472,14 @@ export default function FirstTimeOnboarding({
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-black text-slate-900 dark:text-white">
-                  🛠️ I am a Seeker (Kaam Khojne Wala)
+                  I am a Job Seeker
                 </span>
                 <span className="text-xs font-extrabold text-emerald-600">
-                  Job Card →
+                  Work Card →
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pehle apna Job Card fill karein taaki aapka main kaam register ho aur Job Find khul jaye.
+                Set up your work card first and open Job Find mode.
               </p>
             </button>
 
@@ -495,23 +493,22 @@ export default function FirstTimeOnboarding({
           </div>
         )}
 
-        {/* STEP 4: SEEKER JOB CARD */}
         {step === 'seeker_card' && (
           <form onSubmit={handleSaveSeekerCard} className="space-y-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Apna primary role register karein. Save karte hi aapka <strong>Job Find</strong> mode open ho jayega.
+              Register your primary role to open <strong>Job Find</strong> mode.
             </p>
 
             <div>
               <label className="block text-xs font-extrabold mb-1">
-                Primary Job / Kaam Role *
+                Primary Work Role *
               </label>
               <input
                 type="text"
                 required
                 value={primaryRole}
                 onChange={(e) => setPrimaryRole(e.target.value)}
-                placeholder="Jaise: Electrician, Plumber, Driver, Helper..."
+                placeholder="e.g., Electrician, Plumber, Driver, Helper"
                 className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -542,18 +539,18 @@ export default function FirstTimeOnboarding({
                   type="text"
                   value={experienceYears}
                   onChange={(e) => setExperienceYears(e.target.value)}
-                  placeholder="Jaise: 2 years / Fresher"
+                  placeholder="e.g., 2 years or Fresher"
                   className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
               <div>
-                <label className="block text-xs font-extrabold mb-1">Expected Rate (₹/day)</label>
+                <label className="block text-xs font-extrabold mb-1">Expected Rate (INR/day)</label>
                 <input
                   type="number"
                   min={0}
                   value={expectedRate}
                   onChange={(e) => setExpectedRate(e.target.value)}
-                  placeholder="Jaise: 600"
+                  placeholder="e.g., 600"
                   className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs outline-none focus:border-blue-500"
                 />
               </div>
@@ -565,18 +562,18 @@ export default function FirstTimeOnboarding({
                 type="text"
                 value={workArea}
                 onChange={(e) => setWorkArea(e.target.value)}
-                placeholder="Apna area / city / locality"
+                placeholder="Area, city, or locality"
                 className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs outline-none focus:border-blue-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold mb-1">Short Note (Optional)</label>
+              <label className="block text-xs font-extrabold mb-1">Short Summary (Optional)</label>
               <input
                 type="text"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Apne kaam ke baare mein 1 line"
+                placeholder="Brief summary of your work experience"
                 className="w-full rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs outline-none focus:border-blue-500"
               />
             </div>
@@ -596,7 +593,7 @@ export default function FirstTimeOnboarding({
                 disabled={savingCard}
                 className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition"
               >
-                {savingCard ? 'Registering...' : 'Save Job Card & Find Jobs →'}
+                {savingCard ? 'Saving...' : 'Save Work Card & Find Jobs →'}
               </button>
             </div>
           </form>
@@ -605,4 +602,3 @@ export default function FirstTimeOnboarding({
     </div>
   );
 }
- 

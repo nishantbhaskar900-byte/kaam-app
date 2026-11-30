@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { INDIAN_CONSTITUTION_LANGUAGES, supabase } from '@/lib/supabase';
 import type { AppLanguage } from '@/app/page';
 
@@ -24,7 +24,7 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
       if (perms.notifications && 'Notification' in window) {
         Notification.requestPermission().catch(() => {});
       }
-      localStorage.setItem('kaam_permissions_granted', 'true');
+      window.localStorage.setItem('kaam_permissions_granted', 'true');
     }
     onComplete();
   };
@@ -39,7 +39,7 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
           Allow Permissions for Instant Daily Work
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-5">
-          Just like instant delivery apps, Kaam needs these permissions to match nearby jobs and payments in real time.
+          Enable these permissions to match nearby jobs, alerts, and payments in real time.
         </p>
 
         <div className="space-y-3">
@@ -118,6 +118,11 @@ function mapLanguageNameToCode(langValue?: string): AppLanguage {
   return 'en';
 }
 
+function mapCodeToLanguageLabel(code: AppLanguage, options: string[]): string {
+  const matchByCode = options.find((opt) => mapLanguageNameToCode(opt) === code);
+  return matchByCode || 'English';
+}
+
 export function MenuModal({
   activeModal,
   onClose,
@@ -128,28 +133,64 @@ export function MenuModal({
 }: MenuModalProps) {
   const [copied, setCopied] = useState(false);
   const [deviceMsg, setDeviceMsg] = useState('');
+  const [selectedLangLabel, setSelectedLangLabel] = useState<string>('English');
+
+  const languageOptions: string[] =
+    Array.isArray(INDIAN_CONSTITUTION_LANGUAGES) && INDIAN_CONSTITUTION_LANGUAGES.length > 0
+      ? INDIAN_CONSTITUTION_LANGUAGES
+      : ['English', 'Hindi', 'Gujarati', 'Marathi', 'Tamil', 'Telugu', 'Bengali', 'Punjabi'];
+
+  useEffect(() => {
+    const code: AppLanguage = activeLanguage || mapLanguageNameToCode(profile?.language);
+    if (profile?.language && languageOptions.includes(profile.language) && !activeLanguage) {
+      setSelectedLangLabel(profile.language);
+    } else {
+      setSelectedLangLabel(mapCodeToLanguageLabel(code, languageOptions));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.language, activeLanguage]);
 
   if (!activeModal) return null;
-
-  const currentLangCode: AppLanguage = activeLanguage || mapLanguageNameToCode(profile?.language);
 
   const inviteLink =
     typeof window !== 'undefined'
       ? `${window.location.origin}?ref=${profile?.id?.slice(0, 8) || 'NeedHub'}`
       : 'https://kaam.app/invite';
 
-  const handleCopyInvite = () => {
-    navigator.clipboard?.writeText(inviteLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard?.writeText(inviteLink);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // ignore clipboard permission errors
+    }
+  };
+
+  const handleShareInvite = async () => {
+    if (typeof navigator === 'undefined' || !('share' in navigator)) return;
+    try {
+      await navigator.share({
+        title: 'Join me on NeedHub',
+        text: 'Find and post daily work instantly on NeedHub!',
+        url: inviteLink,
+      });
+    } catch {
+      // ignore user share cancel
+    }
   };
 
   const handleLogoutOthers = async () => {
-    await supabase.auth.signOut({ scope: 'others' });
+    const { error } = await supabase.auth.signOut({ scope: 'others' });
+    if (error) {
+      setDeviceMsg(error.message);
+      return;
+    }
     setDeviceMsg('Signed out from all other devices.');
   };
 
   const handleLanguageSelection = async (selectedLabel: string) => {
+    setSelectedLangLabel(selectedLabel);
     const mappedCode = mapLanguageNameToCode(selectedLabel);
     onChangeLanguage?.(mappedCode);
     if (typeof window !== 'undefined') {
@@ -161,11 +202,6 @@ export function MenuModal({
       // keep UI language updated even if profile column differs
     }
   };
-
-  const languageOptions: string[] =
-    Array.isArray(INDIAN_CONSTITUTION_LANGUAGES) && INDIAN_CONSTITUTION_LANGUAGES.length > 0
-      ? INDIAN_CONSTITUTION_LANGUAGES
-      : ['English', 'Hindi', 'Gujarati', 'Marathi', 'Tamil', 'Telugu', 'Bengali', 'Punjabi'];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4">
@@ -198,10 +234,14 @@ export function MenuModal({
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   const nextDarkMode = !profile?.dark_mode;
-                  onUpdateProfile({ dark_mode: nextDarkMode });
                   document.documentElement.classList.toggle('dark', nextDarkMode);
+                  try {
+                    await onUpdateProfile({ dark_mode: nextDarkMode });
+                  } catch {
+                    // ignore
+                  }
                 }}
                 className={`w-14 h-8 rounded-full p-1 transition ${
                   profile?.dark_mode ? 'bg-amber-500' : 'bg-slate-300'
@@ -220,7 +260,7 @@ export function MenuModal({
                 App Language
               </label>
               <select
-                value={profile?.language || currentLangCode}
+                value={selectedLangLabel}
                 onChange={(e) => handleLanguageSelection(e.target.value)}
                 className="w-full p-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-medium"
               >
@@ -302,13 +342,7 @@ export function MenuModal({
               {typeof navigator !== 'undefined' && 'share' in navigator && (
                 <button
                   type="button"
-                  onClick={() =>
-                    navigator.share({
-                      title: 'Join me on Needhub',
-                      text: 'Find and post daily work instantly on Needhub!',
-                      url: inviteLink,
-                    })
-                  }
+                  onClick={handleShareInvite}
                   className="flex-1 py-3 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-xs"
                 >
                   Share Now

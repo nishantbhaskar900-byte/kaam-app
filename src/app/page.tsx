@@ -26,6 +26,8 @@ const SEEN_NOTIFS_STORAGE_KEY = 'kaam_seen_notification_ids_v1';
 const LANG_STORAGE_KEY = 'kaam_app_language_v1';
 const RECENT_SEARCH_STORAGE_KEY = 'kaam_recent_role_searches_v1';
 const SEEN_MESSAGES_STORAGE_KEY = 'kaam_seen_message_ids_v1';
+const ONBOARDING_DONE_KEY = 'needhub_onboarding_done_v1';
+const SEEKER_CARD_KEY = 'needhub_seeker_job_card_v1';
 
 export type AppLanguage = 'en' | 'hi' | 'gu' | 'mr' | 'ta' | 'te' | 'bn' | 'pa';
 
@@ -75,7 +77,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'Job Find',
     tapToSwitch: 'Tap to Switch',
     postNewJob: '+ Post New Job',
-    closePostForm: '✕ Close Post New Job Form',
+    closePostForm: 'Close Post New Job Form',
     search: 'Search',
     searchRoleAreaPlaceholder: 'Search worker, role, or area...',
     recentSearches: 'Recent Searches',
@@ -89,8 +91,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'People who complete your jobs will appear here as suggestions to connect.',
     activeJobsSchedule: 'Active Jobs & Schedule',
     noScheduledJobs: 'No active scheduled jobs.',
-    openPanel: 'Open ▼',
-    closePanel: 'Close ▲',
+    openPanel: 'Open',
+    closePanel: 'Close',
     availableJobs: 'Available Jobs',
     noAvailableJobs: 'No available jobs nearby right now.',
     sort: 'Sort:',
@@ -142,7 +144,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'जॉब खोजें',
     tapToSwitch: 'बदलने के लिए टैप करें',
     postNewJob: '+ नई जॉब पोस्ट करें',
-    closePostForm: '✕ जॉब फॉर्म बंद करें',
+    closePostForm: 'जॉब फॉर्म बंद करें',
     search: 'खोजें',
     searchRoleAreaPlaceholder: 'वर्कर, काम का प्रकार या क्षेत्र खोजें...',
     recentSearches: 'पिछली खोज',
@@ -156,8 +158,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'जो लोग आपका काम पूरा करेंगे, वे यहाँ कनेक्ट करने के सुझाव के रूप में दिखेंगे।',
     activeJobsSchedule: 'सक्रिय काम और शेड्यूल',
     noScheduledJobs: 'कोई सक्रिय शेड्यूल्ड जॉब नहीं है।',
-    openPanel: 'खोलें ▼',
-    closePanel: 'बंद करें ▲',
+    openPanel: 'खोलें',
+    closePanel: 'बंद करें',
     availableJobs: 'उपलब्ध जॉब्स',
     noAvailableJobs: 'अभी आस-पास कोई उपलब्ध जॉब नहीं है।',
     sort: 'क्रम:',
@@ -209,7 +211,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'જોબ શોધો',
     tapToSwitch: 'બદલવા માટે ટેપ કરો',
     postNewJob: '+ નવી જોબ પોસ્ટ કરો',
-    closePostForm: '✕ જોબ ફોર્મ બંધ કરો',
+    closePostForm: 'જોબ ફોર્મ બંધ કરો',
     search: 'શોધો',
     searchRoleAreaPlaceholder: 'વર્કર, રોલ અથવા વિસ્તાર શોધો...',
     recentSearches: 'તાજેતરની શોધ',
@@ -223,8 +225,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'જે લોકો તમારું કામ પૂર્ણ કરશે તેઓ કનેક્ટ કરવા માટે અહીં સૂચન તરીકે દેખાશે.',
     activeJobsSchedule: 'સક્રિય કામ અને શેડ્યૂલ',
     noScheduledJobs: 'કોઈ સક્રિય શેડ્યૂલ્ડ જોબ નથી.',
-    openPanel: 'ખોલો ▼',
-    closePanel: 'બંધ કરો ▲',
+    openPanel: 'ખોલો',
+    closePanel: 'બંધ કરો',
     availableJobs: 'ઉપલબ્ધ જોબ્સ',
     noAvailableJobs: 'અત્યારે નજીકમાં કોઈ ઉપલબ્ધ જોબ નથી.',
     sort: 'ક્રમ:',
@@ -276,7 +278,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'जॉब शोधा',
     tapToSwitch: 'बदलण्यासाठी टॅप करा',
     postNewJob: '+ नवीन जॉब पोस्ट करा',
-    closePostForm: '✕ जॉब फॉर्म बंद करा',
+    closePostForm: 'जॉब फॉर्म बंद करा',
     search: 'शोधा',
     searchRoleAreaPlaceholder: 'कामगार, भूमिका किंवा परिसर शोधा...',
     recentSearches: 'मागील शोध',
@@ -290,8 +292,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'तुमचे काम पूर्ण करणारे लोक कनेक्ट करण्यासाठी येथे सुचवलेले दिसतील.',
     activeJobsSchedule: 'सक्रिय कामे आणि वेळापत्रक',
     noScheduledJobs: 'कोणतेही सक्रिय शेड्यूल्ड जॉब्स नाहीत.',
-    openPanel: 'उघडा ▼',
-    closePanel: 'बंद करा ▲',
+    openPanel: 'उघडा',
+    closePanel: 'बंद करा',
     availableJobs: 'उपलब्ध जॉब्स',
     noAvailableJobs: 'सध्या जवळपास कोणतेही उपलब्ध जॉब्स नाहीत.',
     sort: 'क्रम:',
@@ -343,7 +345,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'வேலை தேடு',
     tapToSwitch: 'மாற்ற தட்டவும்',
     postNewJob: '+ புதிய வேலையைப் பதிவு செய்க',
-    closePostForm: '✕ படிவத்தை மூடு',
+    closePostForm: 'படிவத்தை மூடு',
     search: 'தேடு',
     searchRoleAreaPlaceholder: 'பணியாளர், பணி அல்லது பகுதியைத் தேடுங்கள்...',
     recentSearches: 'சமீபத்திய தேடல்கள்',
@@ -357,8 +359,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'உங்கள் வேலையை முடிப்பவர்கள் இணைக்க பரிந்துரைகளாக இங்கே தோன்றுவார்கள்.',
     activeJobsSchedule: 'செயலில் உள்ள வேலைகள் & அட்டவணை',
     noScheduledJobs: 'செயலில் உள்ள திட்டமிடப்பட்ட வேலைகள் இல்லை.',
-    openPanel: 'திற ▼',
-    closePanel: 'மூடு ▲',
+    openPanel: 'திற',
+    closePanel: 'மூடு',
     availableJobs: 'கிடைக்கும் வேலைகள்',
     noAvailableJobs: 'அருகில் இப்போது வேலைகள் எதுவும் இல்லை.',
     sort: 'வரிசை:',
@@ -410,7 +412,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'జాబ్ వెతకండి',
     tapToSwitch: 'మార్చడానికి నొక్కండి',
     postNewJob: '+ కొత్త జాబ్ పోస్ట్ చేయండి',
-    closePostForm: '✕ ఫారమ్ మూసివేయండి',
+    closePostForm: 'ఫారమ్ మూసివేయండి',
     search: 'వెతకండి',
     searchRoleAreaPlaceholder: 'వర్కర్, పని లేదా ప్రాంతం వెతకండి...',
     recentSearches: 'ఇటీవలి సెర్చ్‌లు',
@@ -424,8 +426,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'మీ పనిని పూర్తి చేసిన వారు కనెక్ట్ అవ్వడానికి ఇక్కడ కనిపిస్తారు.',
     activeJobsSchedule: 'యాక్టివ్ జాబ్స్ & షెడ్యూల్',
     noScheduledJobs: 'యాక్టివ్ షెడ్యూల్డ్ జాబ్స్ లేవు.',
-    openPanel: 'తెరవండి ▼',
-    closePanel: 'మూసివేయండి ▲',
+    openPanel: 'తెరవండి',
+    closePanel: 'మూసివేయండి',
     availableJobs: 'అందుబాటులో ఉన్న జాబ్స్',
     noAvailableJobs: 'ప్రస్తుతం దగ్గరలో జాబ్స్ ఏవీ అందుబాటులో లేవు.',
     sort: 'క్రమం:',
@@ -477,7 +479,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'জব খুঁজুন',
     tapToSwitch: 'বদল করতে ট্যাপ করুন',
     postNewJob: '+ নতুন জব পোস্ট করুন',
-    closePostForm: '✕ ফর্ম বন্ধ করুন',
+    closePostForm: 'ফর্ম বন্ধ করুন',
     search: 'খুঁজুন',
     searchRoleAreaPlaceholder: 'কর্মী, কাজের ধরন বা এলাকা খুঁজুন...',
     recentSearches: 'সাম্প্রতিক খোঁজ',
@@ -491,8 +493,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'যারা আপনার কাজ শেষ করবেন তারা কানেক্ট করার পরামর্শ হিসেবে এখানে দেখাবে।',
     activeJobsSchedule: 'সক্রিয় কাজ ও সময়সূচী',
     noScheduledJobs: 'কোনো সক্রিয় নির্ধারিত কাজ নেই।',
-    openPanel: 'খুলুন ▼',
-    closePanel: 'বন্ধ করুন ▲',
+    openPanel: 'খুলুন',
+    closePanel: 'বন্ধ করুন',
     availableJobs: 'উপলব্ধ জব',
     noAvailableJobs: 'কাছাকাছি এখন কোনো উপলব্ধ জব নেই।',
     sort: 'সাজান:',
@@ -544,7 +546,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobFind: 'ਜੌਬ ਲੱਭੋ',
     tapToSwitch: 'ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ',
     postNewJob: '+ ਨਵੀਂ ਜੌਬ ਪੋਸਟ ਕਰੋ',
-    closePostForm: '✕ ਫਾਰਮ ਬੰਦ ਕਰੋ',
+    closePostForm: 'ਫਾਰਮ ਬੰਦ ਕਰੋ',
     search: 'ਖੋਜੋ',
     searchRoleAreaPlaceholder: 'ਵਰਕਰ, ਕੰਮ ਜਾਂ ਇਲਾਕਾ ਲੱਭੋ...',
     recentSearches: 'ਪਿਛਲੀਆਂ ਖੋਜਾਂ',
@@ -558,8 +560,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     suggestionsEmpty: 'ਜੋ ਲੋਕ ਤੁਹਾਡਾ ਕੰਮ ਪੂਰਾ ਕਰਨਗੇ, ਉਹ ਕਨੈਕਟ ਕਰਨ ਲਈ ਇੱਥੇ ਸੁਝਾਅ ਵਜੋਂ ਦਿਖਣਗੇ।',
     activeJobsSchedule: 'ਸਰਗਰਮ ਕੰਮ ਅਤੇ ਸਮਾਂ-ਸਾਰਣੀ',
     noScheduledJobs: 'ਕੋਈ ਸਰਗਰਮ ਸ਼ੈਡਿਊਲਡ ਜੌਬ ਨਹੀਂ ਹੈ।',
-    openPanel: 'ਖੋਲ੍ਹੋ ▼',
-    closePanel: 'ਬੰਦ ਕਰੋ ▲',
+    openPanel: 'ਖੋਲ੍ਹੋ',
+    closePanel: 'ਬੰਦ ਕਰੋ',
     availableJobs: 'ਉਪਲਬਧ ਜੌਬਜ਼',
     noAvailableJobs: 'ਨੇੜੇ ਹੁਣ ਕੋਈ ਉਪਲਬਧ ਜੌਬ ਨਹੀਂ ਹੈ।',
     sort: 'ਕ੍ਰਮ:',
@@ -786,25 +788,19 @@ export default function KaamApp() {
   const [avatarUrl, setAvatarUrl] = useState('');
   const [upiQrUrl, setUpiQrUrl] = useState('');
 
-  const ONBOARDING_DONE_KEY = 'needhub_onboarding_done_v1';
-const SEEKER_CARD_KEY = 'needhub_seeker_job_card_v1';
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [openSeekerCardDirectly, setOpenSeekerCardDirectly] = useState(false);
+  const [seekerJobCard, setSeekerJobCard] = useState<SeekerJobCard | null>(null);
 
-const [showOnboarding, setShowOnboarding] = useState(false);
-const [openSeekerCardDirectly, setOpenSeekerCardDirectly] = useState(false);
-const [seekerJobCard, setSeekerJobCard] = useState<SeekerJobCard | null>(null);
-
-useEffect(() => {
-  if (typeof window === 'undefined') return;
-  try {
-    const savedCard = window.localStorage.getItem(SEEKER_CARD_KEY);
-    if (savedCard) setSeekerJobCard(JSON.parse(savedCard));
-
-    const done = window.localStorage.getItem(ONBOARDING_DONE_KEY);
-    if (!done) setShowOnboarding(true);
-  } catch {
-    // ignore storage error
-  }
-}, []);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const savedCard = window.localStorage.getItem(SEEKER_CARD_KEY);
+      if (savedCard) setSeekerJobCard(JSON.parse(savedCard));
+    } catch {
+      // ignore storage error
+    }
+  }, []);
 
   const [activeMode, setActiveMode] = useState<AppMode>('post');
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>('home');
@@ -1114,17 +1110,6 @@ useEffect(() => {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (!session?.user) return;
-    loadEverything(session.user.id);
-  }, [session]);
-
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', Boolean(profile?.dark_mode));
-    }
-  }, [profile?.dark_mode]);
-
   const syncProfileFormState = (profData: any, fallbackUser?: any) => {
     setFullName(profData?.full_name || '');
     const rawPhone = profData?.phone || fallbackUser?.phone || '';
@@ -1150,24 +1135,39 @@ useEffect(() => {
   };
 
   const loadEverything = async (userId: string) => {
-    const { data: prof } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (!prof || !prof.full_name) {
-      setProfile(prof || null);
-      syncProfileFormState(prof, session?.user);
-      setShowProfileScreen(true);
-      setProfileSubView('details');
-      setIsEditingDetails(true);
-      setHasProfileChanges(true);
-      if (typeof window !== 'undefined' && !localStorage.getItem('kaam_permissions_granted')) {
-        setShowPermissions(true);
-      }
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    const isProfileComplete = Boolean(prof?.full_name && String(prof.full_name).trim().length > 0);
+    const localOnboardingDone =
+      typeof window !== 'undefined' &&
+      window.localStorage.getItem(`${ONBOARDING_DONE_KEY}_${userId}`) === '1';
+    const isOnboardingDone = Boolean(prof?.onboarding_completed) || localOnboardingDone;
+
+    setProfile(prof || null);
+    syncProfileFormState(prof, session?.user);
+
+    if (prof?.role === 'hirer' && !isOnboardingDone) {
+      setActiveMode('post');
+    } else if (prof?.role === 'seeker' && !isOnboardingDone) {
+      setActiveMode('find');
+    }
+
+    if (!isProfileComplete) {
+      setShowProfileScreen(false);
+      setShowOnboarding(true);
+    } else if (!isOnboardingDone) {
+      setShowProfileScreen(false);
+      setShowOnboarding(true);
     } else {
-      setProfile(prof);
-      syncProfileFormState(prof, session?.user);
+      setShowOnboarding(false);
       setShowProfileScreen(false);
       setProfileSubView('hub');
       setIsEditingDetails(false);
-      if (typeof window !== 'undefined' && !localStorage.getItem('kaam_permissions_granted')) {
+      if (typeof window !== 'undefined' && !window.localStorage.getItem('kaam_permissions_granted')) {
         setShowPermissions(true);
       }
     }
@@ -1205,6 +1205,18 @@ useEffect(() => {
       setHirerPendingPaymentApp(pendingHirerApp);
     }
   };
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    loadEverything(session.user.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', Boolean(profile?.dark_mode));
+    }
+  }, [profile?.dark_mode]);
 
   useEffect(() => {
     setNotifTimestamp(new Date().toLocaleString());
@@ -1356,55 +1368,120 @@ useEffect(() => {
     return people.filter((p) => String(p.id) !== String(userId) && workerIds.has(String(p.id)));
   }, [allPlatformApps, myPostedJobs, people, session]);
 
+  const checkExistingAccountByPhoneOrEmail = async (
+    cleanPhone: string,
+    cleanEmail: string
+  ): Promise<boolean> => {
+    try {
+      if (cleanPhone) {
+        const { data: byPhone } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('phone', cleanPhone)
+          .limit(1);
+        if (byPhone && byPhone.length > 0) return true;
+      }
+      if (cleanEmail) {
+        const { data: byEmail } = await supabase
+          .from('profiles')
+          .select('id')
+          .ilike('email', cleanEmail)
+          .limit(1);
+        if (byEmail && byEmail.length > 0) return true;
+      }
+    } catch {
+      // ignore lookup errors and fall back to auth error handling
+    }
+    return false;
+  };
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
+    const cleanEmail = email.trim().toLowerCase();
+
     if (!cleanAuthPhone) {
-      return setAuthError('Enter a valid mobile number.');
+      return setAuthError('Please enter a valid mobile number.');
     }
 
-    if (authMode === 'signup') {
-      if (!email.trim() || !password.trim()) {
-        return setAuthError('Enter phone number, email, and password to sign up.');
+    if (authMode === 'login') {
+      const exists = await checkExistingAccountByPhoneOrEmail(cleanAuthPhone, '');
+      if (!exists) {
+        return setAuthError('No account found with this mobile number. Please switch to Sign Up first.');
       }
-      const { error } = await supabase.auth.signUp({
+
+      const { error } = await supabase.auth.signInWithOtp({
         phone: cleanAuthPhone,
-        password: password.trim(),
-        options: { data: { email: email.trim() } },
+        options: { shouldCreateUser: false },
       });
       if (error) {
-        if (error.message.toLowerCase().includes('already')) {
-          return setAuthError('This mobile number is already registered with another account.');
+        if (error.message.toLowerCase().includes('signups not allowed') || error.message.toLowerCase().includes('not found')) {
+          return setAuthError('No account found with this mobile number. Please Sign Up first.');
         }
         return setAuthError(error.message);
       }
       setOtpSent(true);
-    } else {
-      const { error } = await supabase.auth.signInWithOtp({ phone: cleanAuthPhone });
-      if (error) return setAuthError(error.message);
-      setOtpSent(true);
+      return;
     }
+
+    // Sign Up flow
+    if (!cleanEmail || !password.trim()) {
+      return setAuthError('Please enter your mobile number, email address, and password to sign up.');
+    }
+
+    const alreadyExists = await checkExistingAccountByPhoneOrEmail(cleanAuthPhone, cleanEmail);
+    if (alreadyExists) {
+      return setAuthError('This mobile number or email is already registered. Please use Log In instead.');
+    }
+
+    const { error } = await supabase.auth.signUp({
+      phone: cleanAuthPhone,
+      password: password.trim(),
+      options: {
+        email: cleanEmail,
+        data: { email: cleanEmail, phone: cleanAuthPhone },
+      },
+    });
+
+    if (error) {
+      if (error.message.toLowerCase().includes('already')) {
+        return setAuthError('This account is already registered. Please use Log In instead.');
+      }
+      return setAuthError(error.message);
+    }
+
+    setOtpSent(true);
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
+    const cleanEmail = email.trim().toLowerCase();
+
     const { data, error } = await supabase.auth.verifyOtp({
       phone: cleanAuthPhone,
       token: otp.trim(),
       type: 'sms',
     });
+
     if (error) return setAuthError(error.message);
+
     if (data.user) {
-      const { error: profErr } = await supabase.from('profiles').upsert({
-        id: data.user.id,
-        phone: cleanAuthPhone,
-        email: email.trim() || null,
-      });
-      if (profErr?.code === '23505') {
-        setAuthError('This mobile number is already linked to another account.');
+      if (authMode === 'signup') {
+        const { error: profErr } = await supabase.from('profiles').upsert(
+          {
+            id: data.user.id,
+            phone: cleanAuthPhone,
+            email: cleanEmail || null,
+            onboarding_completed: false,
+          },
+          { onConflict: 'id' }
+        );
+        if (profErr?.code === '23505') {
+          setAuthError('This mobile number is already linked to another account.');
+        }
       }
     }
   };
@@ -1438,6 +1515,7 @@ useEffect(() => {
       email: profileEmail.trim() || null,
       avatar_url: finalAvatar || null,
       upi_qr_url: upiQrUrl || null,
+      onboarding_completed: true,
     };
     if (gender) payload.gender = gender;
     if (dateOfBirth) payload.date_of_birth = dateOfBirth;
@@ -1472,9 +1550,14 @@ useEffect(() => {
         gender: gender || fallbackRes.data?.gender || '',
         date_of_birth: dateOfBirth || fallbackRes.data?.date_of_birth || '',
         emergency_contact: emergencyContact || fallbackRes.data?.emergency_contact || '',
+        onboarding_completed: true,
       });
     } else {
       setProfile(data);
+    }
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
     }
 
     setHasProfileChanges(false);
@@ -1834,7 +1917,7 @@ useEffect(() => {
     setMyApplications((prev) => [...prev, optimisticApp]);
     setAllPlatformApps((prev) => [...prev, optimisticApp]);
     setSelectedAvailableJob(null);
-    alert('Job accepted! Moved to Active Jobs & Schedule.');
+    alert('Job accepted and moved to Active Jobs & Schedule.');
     loadEverything(session.user.id);
   };
 
@@ -2173,7 +2256,7 @@ useEffect(() => {
             <div>
               <h2 className="text-xl font-black">Create Your Profile</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Enter basic details to get started. More details can be added later from You.
+                Enter your basic details to continue. You can update additional details later in You.
               </p>
             </div>
 
@@ -2276,7 +2359,7 @@ useEffect(() => {
                 onClick={() => setShowLanguagePicker(true)}
                 className="px-3.5 py-2 rounded-full bg-[#F2F5F9] dark:bg-slate-800 border border-amber-400/60 text-xs font-extrabold flex items-center gap-1.5"
               >
-                <span>अ/A</span>
+                <span>A/अ</span>
                 <span>{t('changeLanguage')}</span>
               </button>
 
@@ -2326,7 +2409,7 @@ useEffect(() => {
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-9 h-9 rounded-full bg-[#F2F5F9] dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
-                    👤
+                    {fullName?.[0]?.toUpperCase() || 'U'}
                   </div>
                   <div>
                     <p className="font-extrabold text-sm">{profile?.full_name || fullName}</p>
@@ -2357,7 +2440,7 @@ useEffect(() => {
                 onClick={() => setShowRegisterWorkCard(true)}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🪪 {t('registerWorkCard')}</span>
+                <span>{t('registerWorkCard')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -2366,7 +2449,7 @@ useEffect(() => {
                 onClick={() => setActiveMenuModal('settings')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>⚙️ {t('settings')}</span>
+                <span>{t('settings')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -2375,7 +2458,7 @@ useEffect(() => {
                 onClick={() => setActiveMenuModal('privacy')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🔒 {t('privacySecurity')}</span>
+                <span>{t('privacySecurity')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -2384,7 +2467,7 @@ useEffect(() => {
                 onClick={() => setActiveMenuModal('refer')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>🎁 {t('refer')}</span>
+                <span>{t('refer')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -2393,7 +2476,7 @@ useEffect(() => {
                 onClick={() => setActiveMenuModal('about')}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
-                <span>ℹ️ {t('aboutUs')}</span>
+                <span>{t('aboutUs')}</span>
                 <span className="text-slate-400">&gt;</span>
               </button>
 
@@ -2405,7 +2488,7 @@ useEffect(() => {
                 }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
               >
-                <span>🚪 {t('logout')}</span>
+                <span>{t('logout')}</span>
                 <span>&gt;</span>
               </button>
             </div>
@@ -2463,7 +2546,7 @@ useEffect(() => {
                 onClick={() => setActiveMenuModal('about')}
                 className="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-bold"
               >
-                (?) Help
+                Help
               </button>
             </div>
 
@@ -2521,7 +2604,7 @@ useEffect(() => {
 
                 <div className="py-3 flex items-center justify-between">
                   <div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Emergency contact</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Emergency Contact</p>
                     {profile?.emergency_contact || emergencyContact ? (
                       <p className="font-bold">{profile?.emergency_contact || emergencyContact}</p>
                     ) : (
@@ -2814,7 +2897,6 @@ useEffect(() => {
               {showPostForm ? t('closePostForm') : t('postNewJob')}
             </button>
 
-            {/* Search + Past Search Quick Role Chips (Job Post mode only) */}
             <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="post-search-input" className="text-xs font-extrabold">
@@ -3004,7 +3086,7 @@ useEffect(() => {
                       disabled={isDetectingPostLocation}
                       className="px-3 py-1 rounded-xl bg-blue-50 dark:bg-sky-950/60 text-blue-700 dark:text-sky-300 text-xs font-extrabold"
                     >
-                      {isDetectingPostLocation ? t('gettingLocation') : `📍 ${t('useCurrentLocation')}`}
+                      {isDetectingPostLocation ? t('gettingLocation') : t('useCurrentLocation')}
                     </button>
                   </div>
                   <input
@@ -3057,7 +3139,7 @@ useEffect(() => {
                         <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
                       </div>
                       {isConnected ? (
-                        <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                        <span className="text-xs font-bold text-emerald-600">Connected</span>
                       ) : (
                         <button
                           type="button"
@@ -3121,7 +3203,7 @@ useEffect(() => {
                           </p>
                         </div>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          📅 {app.jobs?.work_date || 'Date TBD'} • {app.jobs?.work_time || ''} •{' '}
+                          {app.jobs?.work_date || 'Date TBD'} • {app.jobs?.work_time || ''} •{' '}
                           {app.jobs?.location_name || 'Nearby'}
                         </p>
                       </div>
@@ -3148,7 +3230,7 @@ useEffect(() => {
                   disabled={isRefreshingLocation}
                   className="px-3 py-1.5 rounded-xl bg-[#F2F5F9] dark:bg-slate-800 hover:bg-slate-200/70 text-xs font-extrabold whitespace-nowrap shrink-0 transition"
                 >
-                  {isRefreshingLocation ? t('refreshingLocation') : `📍 ${t('refreshLocation')}`}
+                  {isRefreshingLocation ? t('refreshingLocation') : t('refreshLocation')}
                 </button>
               </div>
 
@@ -3184,7 +3266,7 @@ useEffect(() => {
                             {job.profiles?.full_name || 'Hirer'} • {job.job_type}
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            📍 {job.computed_distance_km} km away • 📅 {job.work_date || 'Date TBD'}
+                            {job.computed_distance_km} km away • {job.work_date || 'Date TBD'}
                           </p>
                         </div>
                         <span className="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-black text-xs shrink-0">
@@ -3257,7 +3339,7 @@ useEffect(() => {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                      <span>📅 {job.work_date || 'Date TBD'} • {job.work_time || ''}</span>
+                      <span>{job.work_date || 'Date TBD'} • {job.work_time || ''}</span>
                       <span className="font-extrabold text-emerald-600">₹{job.pay_per_person || 0}</span>
                     </div>
                   </div>
@@ -3291,7 +3373,7 @@ useEffect(() => {
                     <div className="space-y-1 min-w-0">
                       <p className="font-extrabold text-sm truncate">{item.job_type}</p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        📅 {item.work_date || 'Date TBD'}
+                        {item.work_date || 'Date TBD'}
                       </p>
                     </div>
 
@@ -3383,7 +3465,7 @@ useEffect(() => {
                               {t('messages')}
                             </button>
                             {isConnected ? (
-                              <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                              <span className="text-xs font-bold text-emerald-600">Connected</span>
                             ) : (
                               <button
                                 type="button"
@@ -3498,7 +3580,7 @@ useEffect(() => {
                         <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
                       </div>
                       {isConnected ? (
-                        <span className="text-xs font-bold text-emerald-600">✓ Connected</span>
+                        <span className="text-xs font-bold text-emerald-600">Connected</span>
                       ) : (
                         <button
                           type="button"
@@ -3531,7 +3613,6 @@ useEffect(() => {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
-            <span>🏠</span>
             <span>{t('home')}</span>
           </button>
 
@@ -3544,7 +3625,6 @@ useEffect(() => {
                 : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
-            <span>📋</span>
             <span>{t('yourJobs')}</span>
           </button>
 
@@ -3561,14 +3641,13 @@ useEffect(() => {
             }`}
           >
             <span className="relative">
-              💬
+              {t('connect')}
               {unreadMessagesCount > 0 && (
-                <span className="absolute -top-1.5 -right-3 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center tabular-nums">
+                <span className="ml-1 inline-flex min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black items-center justify-center tabular-nums">
                   {unreadMessagesCount}
                 </span>
               )}
             </span>
-            <span>{t('connect')}</span>
           </button>
 
           <button
@@ -3576,7 +3655,6 @@ useEffect(() => {
             onClick={openProfileHub}
             className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
           >
-            <span>👤</span>
             <span>{t('you')}</span>
           </button>
         </div>
@@ -3674,7 +3752,7 @@ useEffect(() => {
                 rel="noopener noreferrer"
                 className="block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center text-xs font-extrabold"
               >
-                🗺️ {t('openInMaps')}
+                {t('openInMaps')}
               </a>
             )}
 
@@ -3793,7 +3871,7 @@ useEffect(() => {
                 rel="noopener noreferrer"
                 className="block w-full py-2.5 rounded-xl bg-blue-600 text-white text-center text-xs font-extrabold"
               >
-                🗺️ {t('openInMaps')}
+                {t('openInMaps')}
               </a>
             )}
           </div>
@@ -3831,7 +3909,7 @@ useEffect(() => {
                 rel="noopener noreferrer"
                 className="block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-center text-xs font-extrabold transition"
               >
-                🗺️ {t('openInMaps')}
+                {t('openInMaps')}
               </a>
             )}
 
@@ -3877,7 +3955,7 @@ useEffect(() => {
                 rel="noopener noreferrer"
                 className="block w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-center text-xs font-extrabold transition"
               >
-                🗺️ {t('openInMaps')}
+                {t('openInMaps')}
               </a>
             )}
 
@@ -3890,7 +3968,7 @@ useEffect(() => {
                 }}
                 className="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs"
               >
-                ✓ Job Completed
+                Job Completed
               </button>
               <button
                 type="button"
@@ -3914,7 +3992,7 @@ useEffect(() => {
       {completingApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-4">
-            <h3 className="font-black text-xl">Job Completed!</h3>
+            <h3 className="font-black text-xl">Job Completed</h3>
             <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
               <p className="text-xs text-slate-500">Your Total Pay</p>
               <p className="text-3xl font-black text-emerald-600">
@@ -3933,7 +4011,7 @@ useEffect(() => {
                     : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
-                💵 Cash
+                Cash
               </button>
               <button
                 type="button"
@@ -3944,13 +4022,13 @@ useEffect(() => {
                     : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
-                📱 Online Scanner
+                Online Scanner
               </button>
             </div>
 
             {paymentChoice === 'online' && (
               <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 space-y-2">
-                <p className="text-xs font-bold">Show this scanner to the hirer to receive payment in your bank account:</p>
+                <p className="text-xs font-bold">Show this QR code to the hirer to receive payment:</p>
                 {profile?.upi_qr_url ? (
                   <img src={profile.upi_qr_url} alt="Payment Scanner" className="w-48 h-48 mx-auto rounded-xl object-contain bg-white p-2" />
                 ) : (
@@ -4202,7 +4280,8 @@ useEffect(() => {
         onChangeLanguage={handleSelectLanguage}
       />
       {renderLanguageModal()}
-            <FirstTimeOnboarding
+
+      <FirstTimeOnboarding
         isOpen={showOnboarding}
         userId={session?.user?.id}
         initialName={fullName || profile?.full_name || ''}
@@ -4222,12 +4301,17 @@ useEffect(() => {
             full_name,
             phone: savedPhone,
             role: 'hirer',
+            onboarding_completed: true,
           }));
           setActiveMode('post');
+          setActiveBottomTab('home');
           setShowOnboarding(false);
           setOpenSeekerCardDirectly(false);
           if (typeof window !== 'undefined') {
-            window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+            window.localStorage.setItem(MODE_STORAGE_KEY, 'post');
+            if (session?.user?.id) {
+              window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
+            }
           }
         }}
         onCompleteSeeker={({ full_name, phone: savedPhone }, cardData) => {
@@ -4239,44 +4323,22 @@ useEffect(() => {
             phone: savedPhone,
             role: 'seeker',
             primary_skill: cardData.primaryRole,
+            onboarding_completed: true,
           }));
           setSeekerJobCard(cardData);
           setActiveMode('find');
+          setActiveBottomTab('home');
           setShowOnboarding(false);
           setOpenSeekerCardDirectly(false);
           if (typeof window !== 'undefined') {
             window.localStorage.setItem(SEEKER_CARD_KEY, JSON.stringify(cardData));
-            window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+            window.localStorage.setItem(MODE_STORAGE_KEY, 'find');
+            if (session?.user?.id) {
+              window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
+            }
           }
         }}
       />
-
     </div>
   );
 }
-const ensureProfileCompleteBeforePost = (params: {
-  fullName?: string | null;
-  profileFullName?: string | null;
-  profilePhone?: string | null;
-  phone?: string | null;
-  profileObjPhone?: string | null;
-  setOpenSeekerCardDirectly: (val: boolean) => void;
-  setShowOnboarding: (val: boolean) => void;
-}) => {
-  const hasName = Boolean(
-    (params.fullName && params.fullName.trim().length > 0) ||
-      (params.profileFullName && String(params.profileFullName).trim().length > 0)
-  );
-  const hasPhone = Boolean(
-    (params.profilePhone && params.profilePhone.trim().length > 0) ||
-      (params.phone && params.phone.trim().length > 0) ||
-      (params.profileObjPhone && String(params.profileObjPhone).trim().length > 0)
-  );
-
-  if (!hasName || !hasPhone) {
-    params.setOpenSeekerCardDirectly(false);
-    params.setShowOnboarding(true);
-    return false;
-  }
-  return true;
-};

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { buildGoogleMapsDirectionsUrl, type AppLanguage } from '@/app/page';
 
@@ -323,6 +323,9 @@ export default function WorkerJobRequestsPanel({
   const [senderNames, setSenderNames] = useState<Record<string, { full_name: string; phone?: string }>>({});
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [loading, setLoading] = useState(false);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  const expiringIdsRef = useRef<Set<string>>(new Set());
 
   const [selectedRequest, setSelectedRequest] = useState<any | null>(null);
   const [negotiateMode, setNegotiateMode] = useState<NegotiateOption>(null);
@@ -382,6 +385,7 @@ export default function WorkerJobRequestsPanel({
 
   useEffect(() => {
     loadRequests();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId, refreshKey]);
 
   const getRemainingMs = (job: any) => {
@@ -399,8 +403,15 @@ export default function WorkerJobRequestsPanel({
   useEffect(() => {
     if (requests.length === 0) return;
 
-    const expiredJobs = requests.filter((job) => getRemainingMs(job) <= 0);
+    const expiredJobs = requests.filter((job) => {
+      const createdTime = job?.created_at ? new Date(job.created_at).getTime() : nowMs;
+      const rem = Math.max(0, createdTime + THIRTY_MIN_MS - nowMs);
+      return rem <= 0 && !expiringIdsRef.current.has(String(job.id));
+    });
+
     if (expiredJobs.length === 0) return;
+
+    expiredJobs.forEach((j) => expiringIdsRef.current.add(String(j.id)));
 
     (async () => {
       for (const job of expiredJobs) {
@@ -412,13 +423,16 @@ export default function WorkerJobRequestsPanel({
           })
           .eq('id', job.id);
       }
-      setRequests((prev) => prev.filter((j) => getRemainingMs(j) > 0));
-      if (selectedRequest && expiredJobs.some((e) => e.id === selectedRequest.id)) {
+      setRequests((prev) =>
+        prev.filter((j) => !expiringIdsRef.current.has(String(j.id)))
+      );
+      if (selectedRequest && expiringIdsRef.current.has(String(selectedRequest.id))) {
         setSelectedRequest(null);
       }
       onUpdated?.();
     })();
-  }, [nowMs, requests]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowMs]);
 
   const handleAction = async (job: any, status: 'accepted' | 'rejected') => {
     const { error } = await supabase
@@ -428,14 +442,26 @@ export default function WorkerJobRequestsPanel({
       })
       .eq('id', job.id);
 
-    if (error) return alert(error.message);
+    if (error) {
+      setStatusNote(error.message);
+      return;
+    }
 
     if (status === 'accepted' && currentUserId) {
-      await supabase.from('applications').insert({
-        job_id: job.id,
-        worker_id: currentUserId,
-        status: 'scheduled',
-      });
+      const { data: existingApp } = await supabase
+        .from('applications')
+        .select('id')
+        .eq('job_id', job.id)
+        .eq('worker_id', currentUserId)
+        .maybeSingle();
+
+      if (!existingApp) {
+        await supabase.from('applications').insert({
+          job_id: job.id,
+          worker_id: currentUserId,
+          status: 'scheduled',
+        });
+      }
     }
 
     if (selectedRequest?.id === job.id) {
@@ -443,6 +469,11 @@ export default function WorkerJobRequestsPanel({
       setNegotiateMode(null);
     }
 
+    setStatusNote(
+      status === 'accepted'
+        ? 'Request accepted and added to your schedule.'
+        : 'Request declined.'
+    );
     await loadRequests();
     onUpdated?.();
   };
@@ -468,11 +499,14 @@ export default function WorkerJobRequestsPanel({
         phone: '',
       };
 
+      const cleanPeople = Math.max(1, Number(proposedPeople) || selectedRequest.people_needed || 1);
+      const cleanPay = Math.max(0, Number(proposedPay) || selectedRequest.pay_per_person || 0);
+
       let summaryLine = '';
       if (negotiateMode === 'people') {
-        summaryLine = `Negotiate (${selectedRequest.job_type}): Need ${proposedPeople} people instead of ${selectedRequest.people_needed || 1}.`;
+        summaryLine = `Negotiate (${selectedRequest.job_type}): Need ${cleanPeople} people instead of ${selectedRequest.people_needed || 1}.`;
       } else if (negotiateMode === 'pay') {
-        summaryLine = `Negotiate (${selectedRequest.job_type}): Proposed pay ₹${proposedPay}/person (was ₹${selectedRequest.pay_per_person || 0}).`;
+        summaryLine = `Negotiate (${selectedRequest.job_type}): Proposed pay ₹${cleanPay}/person (was ₹${selectedRequest.pay_per_person || 0}).`;
       } else if (negotiateMode === 'datetime') {
         summaryLine = `Negotiate (${selectedRequest.job_type}): Proposed Date ${proposedDate || selectedRequest.work_date} at ${proposedTime || selectedRequest.work_time}.`;
       }
@@ -492,15 +526,15 @@ export default function WorkerJobRequestsPanel({
       await supabase
         .from('jobs')
         .update({
-          proposed_people: Number(proposedPeople) || selectedRequest.people_needed || 1,
-          proposed_pay: Number(proposedPay) || selectedRequest.pay_per_person || 0,
+          proposed_people: cleanPeople,
+          proposed_pay: cleanPay,
           proposed_date: proposedDate || selectedRequest.work_date || null,
           proposed_time: proposedTime || selectedRequest.work_time || null,
           provider_note: fullMessage,
         })
         .eq('id', selectedRequest.id);
 
-      alert(tr('negotiationSentAlert'));
+      setStatusNote(tr('negotiationSentAlert'));
       setNegotiateMode(null);
       if (onOpenChat && selectedRequest.hirer_id) {
         onOpenChat(
@@ -515,7 +549,7 @@ export default function WorkerJobRequestsPanel({
       await loadRequests();
       onUpdated?.();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Error sending negotiation.');
+      setStatusNote(err instanceof Error ? err.message : 'Error sending negotiation.');
     } finally {
       setSendingNegotiation(false);
     }
@@ -534,6 +568,19 @@ export default function WorkerJobRequestsPanel({
           {requests.length} {tr('active')}
         </span>
       </div>
+
+      {statusNote && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-blue-50 dark:bg-sky-950/50 border border-blue-200 dark:border-sky-500/30 px-3 py-2 text-xs font-bold text-blue-800 dark:text-sky-200">
+          <span>{statusNote}</span>
+          <button
+            type="button"
+            onClick={() => setStatusNote(null)}
+            className="text-[11px] font-extrabold underline"
+          >
+            {tr('close')}
+          </button>
+        </div>
+      )}
 
       {requests.length === 0 ? (
         <p className="text-xs text-slate-500 dark:text-slate-400 py-3">{tr('empty')}</p>

@@ -44,6 +44,7 @@ export default function ProviderSuggestions({
   const [providers, setProviders] = useState<ServiceProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const [profileProvider, setProfileProvider] = useState<ServiceProvider | null>(null);
 
@@ -70,20 +71,32 @@ export default function ProviderSuggestions({
       setLoading(true);
       setErrorMsg(null);
       try {
-        const { data, error } = await supabase
-          .from('service_providers')
-          .select(
-            'id, full_name, phone, category, area_name, city, has_priority_plan, priority_status, priority_until, created_at'
-          );
+        const { data, error } = await supabase.from('service_providers').select('*');
 
         if (error) throw error;
         if (active) {
-          setProviders((data as ServiceProvider[]) || []);
+          const rows = (data as any[]) || [];
+          const normalized: ServiceProvider[] = rows
+            .filter((row) => {
+              if (!currentUserId) return true;
+              const ownerId = String(row.user_id || row.id || '');
+              return ownerId !== String(currentUserId);
+            })
+            .map((row) => ({
+              ...row,
+              id: row.user_id || row.id,
+              full_name: row.full_name || row.name || 'Service Provider',
+              category: row.category || row.service_type || 'General Work',
+              area_name: row.area_name || row.area || 'Nearby Area',
+              city: row.city || '',
+            }));
+
+          setProviders(normalized);
         }
       } catch (err: unknown) {
         if (active) {
           const msg =
-            err instanceof Error ? err.message : 'Suggestions load karne mein error aaya.';
+            err instanceof Error ? err.message : 'Unable to load provider suggestions.';
           setErrorMsg(msg);
         }
       } finally {
@@ -95,9 +108,8 @@ export default function ProviderSuggestions({
     return () => {
       active = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, currentUserId]);
 
-  // Match search query against category, area, city, or provider name
   const filteredProviders = providers.filter((p) => {
     if (!queryText) return true;
     const q = queryText.toLowerCase();
@@ -126,7 +138,7 @@ export default function ProviderSuggestions({
     setWorkTime('09:00');
     setDurationHours('4');
     setLocationName(provider.area_name || queryText || '');
-    setJobDescription(`${provider.full_name} ke liye direct job request`);
+    setJobDescription(`Direct job request for ${provider.full_name}`);
   };
 
   const handleSendDirectJobRequest = async (e: React.FormEvent) => {
@@ -139,11 +151,11 @@ export default function ProviderSuggestions({
         hirer_id: currentUserId || null,
         target_provider_id: String(jobTargetProvider.id),
         job_type: finalType,
-        people_needed: Number(peopleNeeded) || 1,
-        pay_per_person: Number(payPerPerson) || 0,
+        people_needed: Math.max(1, Number(peopleNeeded) || 1),
+        pay_per_person: Math.max(0, Number(payPerPerson) || 0),
         work_date: workDate || null,
         work_time: workTime || '09:00',
-        duration_hours: Number(durationHours) || 4,
+        duration_hours: Math.max(0.5, Number(durationHours) || 4),
         location_name: locationName.trim() || jobTargetProvider.area_name || 'Nearby Area',
         distance_km: Number((Math.random() * 5 + 0.5).toFixed(1)),
         description: jobDescription.trim(),
@@ -153,11 +165,13 @@ export default function ProviderSuggestions({
       const { error } = await supabase.from('jobs').insert(payload);
       if (error) throw error;
 
-      alert(`Job request ${jobTargetProvider.full_name} ko bhej di gayi hai!`);
+      setStatusBanner(`Job request sent to ${jobTargetProvider.full_name}.`);
       setJobTargetProvider(null);
       onJobRequestCreated?.();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Job request bhejne mein error aaya.');
+      setStatusBanner(
+        err instanceof Error ? err.message : 'Unable to send job request.'
+      );
     } finally {
       setSubmittingJob(false);
     }
@@ -174,7 +188,7 @@ export default function ProviderSuggestions({
     const introMsg = {
       id: 'intro',
       sender: provider.full_name,
-      text: `Namaste! Main ${provider.full_name} (${provider.category}, ${provider.area_name}). Kaam ke baare mein bataiye.`,
+      text: `Hello! I am ${provider.full_name} (${provider.category}, ${provider.area_name}). Please share the job details.`,
       mine: false,
     };
 
@@ -247,12 +261,25 @@ export default function ProviderSuggestions({
 
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-slate-900 dark:text-white">
-      {loading && <p className="text-xs text-slate-500">Results load ho rahe hain...</p>}
+      {statusBanner && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-blue-50 dark:bg-sky-950/50 border border-blue-200 dark:border-sky-500/30 px-3 py-2 text-xs font-bold text-blue-800 dark:text-sky-200">
+          <span>{statusBanner}</span>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            className="text-[11px] font-extrabold underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {loading && <p className="text-xs text-slate-500">Loading matching providers...</p>}
       {errorMsg && <p className="text-xs text-rose-500">{errorMsg}</p>}
 
       {!loading && !errorMsg && rankedList.length === 0 && (
         <p className="text-xs text-slate-500">
-          Is search ke liye abhi koi worker nahi mila.
+          No providers found for this search yet.
         </p>
       )}
 
@@ -266,7 +293,7 @@ export default function ProviderSuggestions({
               type="button"
               onClick={() => setProfileProvider(item)}
               className="text-left group"
-              title="Profile dekhein"
+              title="View profile"
             >
               <p className="font-bold text-sm group-hover:text-blue-600 dark:group-hover:text-sky-400 group-hover:underline">
                 {item.full_name}
@@ -385,7 +412,7 @@ export default function ProviderSuggestions({
                   Send Job Request to {jobTargetProvider.full_name}
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Request will stay active for 30 minutes for response or negotiation
+                  Request stays active for 30 minutes for response or negotiation
                 </p>
               </div>
               <button
@@ -439,6 +466,7 @@ export default function ProviderSuggestions({
                 <label className="block text-xs text-slate-400 mb-1">Pay per Person (₹)</label>
                 <input
                   type="number"
+                  min={0}
                   value={payPerPerson}
                   onChange={(e) => setPayPerPerson(e.target.value)}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
@@ -471,6 +499,8 @@ export default function ProviderSuggestions({
                 <label className="block text-xs text-slate-400 mb-1">Duration (Hours)</label>
                 <input
                   type="number"
+                  min={0.5}
+                  step="0.5"
                   value={durationHours}
                   onChange={(e) => setDurationHours(e.target.value)}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
