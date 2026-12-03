@@ -72,7 +72,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'Log In',
     signup: 'Sign Up',
     phoneNumber: 'Phone Number',
-    sendOtp: 'Send OTP',
     jobPost: 'Job Post',
     jobFind: 'Job Find',
     tapToSwitch: 'Tap to Switch',
@@ -139,7 +138,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'लॉग इन',
     signup: 'साइन अप',
     phoneNumber: 'फ़ोन नंबर',
-    sendOtp: 'OTP भेजें',
     jobPost: 'जॉब पोस्ट',
     jobFind: 'जॉब खोजें',
     tapToSwitch: 'बदलने के लिए टैप करें',
@@ -206,7 +204,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'લોગ ઇન',
     signup: 'સાઇન અપ',
     phoneNumber: 'ફોન નંબર',
-    sendOtp: 'OTP મોકલો',
     jobPost: 'જોબ પોસ્ટ',
     jobFind: 'જોબ શોધો',
     tapToSwitch: 'બદલવા માટે ટેપ કરો',
@@ -273,7 +270,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'लॉग इन',
     signup: 'साइन अप',
     phoneNumber: 'फोन नंबर',
-    sendOtp: 'OTP पाठवा',
     jobPost: 'जॉब पोस्ट',
     jobFind: 'जॉब शोधा',
     tapToSwitch: 'बदलण्यासाठी टॅप करा',
@@ -340,7 +336,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'உள்நுழைக',
     signup: 'பதிவு செய்க',
     phoneNumber: 'தொலைபேசி எண்',
-    sendOtp: 'OTP அனுப்பு',
     jobPost: 'வேலை பதிவு',
     jobFind: 'வேலை தேடு',
     tapToSwitch: 'மாற்ற தட்டவும்',
@@ -407,7 +402,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'లాగిన్',
     signup: 'సైన్ అప్',
     phoneNumber: 'ఫోన్ నంబర్',
-    sendOtp: 'OTP పంపండి',
     jobPost: 'జాబ్ పోస్ట్',
     jobFind: 'జాబ్ వెతకండి',
     tapToSwitch: 'మార్చడానికి నొక్కండి',
@@ -474,7 +468,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'লগ ইন',
     signup: 'সাইন আপ',
     phoneNumber: 'ফোন নম্বর',
-    sendOtp: 'OTP পাঠান',
     jobPost: 'জব পোস্ট',
     jobFind: 'জব খুঁজুন',
     tapToSwitch: 'বদল করতে ট্যাপ করুন',
@@ -541,7 +534,6 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     login: 'ਲੌਗ ਇਨ',
     signup: 'ਸਾਈਨ ਅੱਪ',
     phoneNumber: 'ਫ਼ੋਨ ਨੰਬਰ',
-    sendOtp: 'OTP ਭੇਜੋ',
     jobPost: 'ਜੌਬ ਪੋਸਟ',
     jobFind: 'ਜੌਬ ਲੱਭੋ',
     tapToSwitch: 'ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ',
@@ -752,8 +744,6 @@ export default function KaamApp() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [authError, setAuthError] = useState('');
   const [providerRefreshKey, setProviderRefreshKey] = useState(0);
   const [showRegisterWorkCard, setShowRegisterWorkCard] = useState(false);
@@ -1395,7 +1385,7 @@ export default function KaamApp() {
     return false;
   };
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
@@ -1404,30 +1394,27 @@ export default function KaamApp() {
     if (!cleanAuthPhone) {
       return setAuthError('Please enter a valid mobile number.');
     }
+    if (!password.trim() || password.trim().length < 6) {
+      return setAuthError('Please enter a password (minimum 6 characters).');
+    }
 
     if (authMode === 'login') {
-      const exists = await checkExistingAccountByPhoneOrEmail(cleanAuthPhone, '');
-      if (!exists) {
-        return setAuthError('No account found with this mobile number. Please switch to Sign Up first.');
-      }
-
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabase.auth.signInWithPassword({
         phone: cleanAuthPhone,
-        options: { shouldCreateUser: false },
+        password: password.trim(),
       });
+
       if (error) {
-        if (error.message.toLowerCase().includes('signups not allowed') || error.message.toLowerCase().includes('not found')) {
-          return setAuthError('No account found with this mobile number. Please Sign Up first.');
+        if (error.message.toLowerCase().includes('invalid login credentials')) {
+          return setAuthError('Invalid mobile number or password.');
         }
         return setAuthError(error.message);
       }
-      setOtpSent(true);
       return;
     }
 
-    // Sign Up flow
-    if (!cleanEmail || !password.trim()) {
-      return setAuthError('Please enter your mobile number, email address, and password to sign up.');
+    if (!cleanEmail) {
+      return setAuthError('Please enter your email address.');
     }
 
     const alreadyExists = await checkExistingAccountByPhoneOrEmail(cleanAuthPhone, cleanEmail);
@@ -1435,7 +1422,7 @@ export default function KaamApp() {
       return setAuthError('This mobile number or email is already registered. Please use Log In instead.');
     }
 
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       phone: cleanAuthPhone,
       password: password.trim(),
       options: {
@@ -1450,37 +1437,18 @@ export default function KaamApp() {
       return setAuthError(error.message);
     }
 
-    setOtpSent(true);
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError('');
-    const cleanAuthPhone = normalizePhoneWithCode(countryCode, phone);
-    const cleanEmail = email.trim().toLowerCase();
-
-    const { data, error } = await supabase.auth.verifyOtp({
-      phone: cleanAuthPhone,
-      token: otp.trim(),
-      type: 'sms',
-    });
-
-    if (error) return setAuthError(error.message);
-
     if (data.user) {
-      if (authMode === 'signup') {
-        const { error: profErr } = await supabase.from('profiles').upsert(
-          {
-            id: data.user.id,
-            phone: cleanAuthPhone,
-            email: cleanEmail || null,
-            onboarding_completed: false,
-          },
-          { onConflict: 'id' }
-        );
-        if (profErr?.code === '23505') {
-          setAuthError('This mobile number is already linked to another account.');
-        }
+      const { error: profErr } = await supabase.from('profiles').upsert(
+        {
+          id: data.user.id,
+          phone: cleanAuthPhone,
+          email: cleanEmail || null,
+          onboarding_completed: false,
+        },
+        { onConflict: 'id' }
+      );
+      if (profErr?.code === '23505') {
+        setAuthError('This mobile number is already linked to another account.');
       }
     }
   };
@@ -2053,7 +2021,6 @@ export default function KaamApp() {
               type="button"
               onClick={() => {
                 setAuthMode('login');
-                setOtpSent(false);
                 setAuthError('');
               }}
               className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
@@ -2066,7 +2033,6 @@ export default function KaamApp() {
               type="button"
               onClick={() => {
                 setAuthMode('signup');
-                setOtpSent(false);
                 setAuthError('');
               }}
               className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
@@ -2077,104 +2043,70 @@ export default function KaamApp() {
             </button>
           </div>
 
-          {!otpSent ? (
-            <form onSubmit={handleSendOtp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">
-                  {t('phoneNumber')}
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
-                    aria-label="Country Code"
-                    className="max-w-[145px] px-2.5 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-extrabold outline-none"
-                  >
-                    {COUNTRY_CODES.map((c) => (
-                      <option key={c.code} value={c.dial}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="tel"
-                    placeholder="9876543210"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                    className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"
-                  />
-                </div>
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">
+                {t('phoneNumber')}
+              </label>
+              <div className="flex gap-2">
+                <select
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  aria-label="Country Code"
+                  className="max-w-[145px] px-2.5 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-extrabold outline-none"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.dial}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  placeholder="9876543210"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                  className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                />
               </div>
+            </div>
 
-              {authMode === 'signup' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Email ID</label>
-                    <input
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Password</label>
-                    <input
-                      type="password"
-                      placeholder="Create a strong password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
-                    />
-                  </div>
-                </>
-              )}
+            {authMode === 'signup' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Email ID</label>
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
+                />
+              </div>
+            )}
 
-              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
-
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-2xl bg-blue-600 dark:bg-sky-500 hover:bg-blue-700 dark:hover:bg-sky-400 text-white dark:text-slate-950 font-extrabold text-sm"
-              >
-                {t('sendOtp')}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <p className="text-xs text-slate-500 dark:text-slate-300">
-                Enter the 6-digit OTP sent to{' '}
-                <span className="font-bold text-blue-600 dark:text-sky-400">
-                  {normalizePhoneWithCode(countryCode, phone)}
-                </span>
-              </p>
+            <div>
+              <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Password</label>
               <input
-                type="text"
-                placeholder="123456"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                type="password"
+                placeholder={authMode === 'signup' ? 'Create a strong password (min 6 chars)' : 'Enter your password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-center tracking-widest text-lg font-bold"
+                className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
               />
-              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-sm"
-              >
-                Verify OTP & Continue
-              </button>
-              <button
-                type="button"
-                onClick={() => setOtpSent(false)}
-                className="w-full text-xs text-slate-400 underline"
-              >
-                Change phone number
-              </button>
-            </form>
-          )}
+            </div>
+
+            {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-2xl bg-blue-600 dark:bg-sky-500 hover:bg-blue-700 dark:hover:bg-sky-400 text-white dark:text-slate-950 font-extrabold text-sm"
+            >
+              {authMode === 'login' ? t('login') : t('signup')}
+            </button>
+          </form>
         </div>
         {renderLanguageModal()}
       </div>
