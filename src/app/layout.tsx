@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NeedHub",
+  title: "MyOfizo",
   description: "Making everyday work simple and accessible",
 };
 

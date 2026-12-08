@@ -290,7 +290,7 @@ export default function FirstTimeOnboarding({
               <h2 className="text-lg font-black">
                 {step === 'profile' && 'Create Your Basic Profile'}
                 {step === 'permissions' && 'Required Permissions'}
-                {step === 'role' && 'How Will You Use Kaam Connect?'}
+                {step === 'role' && 'How Will You Use MyOfizo?'}
                 {step === 'seeker_card' && 'Complete Your Work Card'}
               </h2>
             </div>

@@ -24,7 +24,7 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
       if (perms.notifications && 'Notification' in window) {
         Notification.requestPermission().catch(() => {});
       }
-      window.localStorage.setItem('kaam_permissions_granted', 'true');
+      window.localStorage.setItem('myofizo_permissions_granted', 'true');
     }
     onComplete();
   };
@@ -33,7 +33,7 @@ export function PermissionsModal({ onComplete }: PermissionsModalProps) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-3">
-          KAAM SETUP
+          MYOFIZO SETUP
         </div>
         <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
           Allow Permissions for Instant Daily Work
@@ -154,8 +154,8 @@ export function MenuModal({
 
   const inviteLink =
     typeof window !== 'undefined'
-      ? `${window.location.origin}?ref=${profile?.id?.slice(0, 8) || 'NeedHub'}`
-      : 'https://kaam.app/invite';
+      ? `${window.location.origin}?ref=${profile?.id?.slice(0, 8) || 'MyOfizo'}`
+      : 'https://myofizo.app/invite';
 
   const handleCopyInvite = async () => {
     try {
@@ -171,8 +171,8 @@ export function MenuModal({
     if (typeof navigator === 'undefined' || !('share' in navigator)) return;
     try {
       await navigator.share({
-        title: 'Join me on NeedHub',
-        text: 'Find and post daily work instantly on NeedHub!',
+        title: 'Join me on MyOfizo',
+        text: 'Find and post daily work instantly on MyOfizo!',
         url: inviteLink,
       });
     } catch {
@@ -194,7 +194,7 @@ export function MenuModal({
     const mappedCode = mapLanguageNameToCode(selectedLabel);
     onChangeLanguage?.(mappedCode);
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem('kaam_app_language_v1', mappedCode);
+      window.localStorage.setItem('myofizo_app_language_v1', mappedCode);
     }
     try {
       await onUpdateProfile({ language: selectedLabel });
@@ -211,7 +211,7 @@ export function MenuModal({
             {activeModal === 'privacy'
               ? 'Privacy & Security'
               : activeModal === 'about'
-              ? 'About NeedHub'
+              ? 'About MyOfizo'
               : activeModal}
           </h3>
           <button
@@ -314,10 +314,10 @@ export function MenuModal({
         {activeModal === 'about' && (
           <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
             <p className="font-extrabold text-base text-slate-900 dark:text-white">
-              NeedHub — Daily Work & Network
+              MyOfizo — Daily Work & Network
             </p>
             <p>
-              NeedHub combines professional work networking with instant daily gig hiring, real-time job scheduling, and direct worker-to-hirer payments across iOS and Android.
+              MyOfizo combines professional work networking with instant daily gig hiring, real-time job scheduling, and direct worker-to-hirer payments across iOS and Android.
             </p>
             <p className="text-xs text-slate-400">Version 1.0.0 • Built for Daily Earners & Hirers</p>
           </div>
@@ -326,7 +326,7 @@ export function MenuModal({
         {activeModal === 'refer' && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Invite workers and hirers to join NeedHub and build your trusted daily work circle.
+              Invite workers and hirers to join MyOfizo and build your trusted daily work circle.
             </p>
             <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-800 dark:text-slate-200 break-all">
               {inviteLink}

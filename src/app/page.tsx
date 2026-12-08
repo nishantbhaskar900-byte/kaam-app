@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { MenuModal, PermissionsModal } from '@/components/KaamModals';
+import { MenuModal, PermissionsModal } from '@/components/MyOfizoModals';
 import RegisterProviderForm from '@/components/RegisterProviderform';
 import ProviderSuggestions from '@/components/ProviderSuggestions';
 import WorkerJobRequestsPanel from '@/components/WorkerJobRequestsPanel';
@@ -21,13 +21,14 @@ const JOB_TYPES = [
   'Technician',
 ];
 
-const MODE_STORAGE_KEY = 'kaam_app_mode_v2';
-const SEEN_NOTIFS_STORAGE_KEY = 'kaam_seen_notification_ids_v1';
-const LANG_STORAGE_KEY = 'kaam_app_language_v1';
-const RECENT_SEARCH_STORAGE_KEY = 'kaam_recent_role_searches_v1';
-const SEEN_MESSAGES_STORAGE_KEY = 'kaam_seen_message_ids_v1';
-const ONBOARDING_DONE_KEY = 'needhub_onboarding_done_v1';
-const SEEKER_CARD_KEY = 'needhub_seeker_job_card_v1';
+const MODE_STORAGE_KEY = 'myofizo_app_mode_v2';
+const SEEN_NOTIFS_STORAGE_KEY = 'myofizo_seen_notification_ids_v1';
+const LANG_STORAGE_KEY = 'myofizo_app_language_v1';
+const RECENT_SEARCH_STORAGE_KEY = 'myofizo_recent_role_searches_v1';
+const SEEN_MESSAGES_STORAGE_KEY = 'myofizo_seen_message_ids_v1';
+const ONBOARDING_DONE_KEY = 'myofizo_onboarding_done_v1';
+const SEEKER_CARD_KEY = 'myofizo_seeker_job_card_v1';
+const PERMISSIONS_GRANTED_KEY = 'myofizo_permissions_granted';
 
 export type AppLanguage = 'en' | 'hi' | 'gu' | 'mr' | 'ta' | 'te' | 'bn' | 'pa';
 
@@ -67,7 +68,7 @@ export function buildGoogleMapsDirectionsUrl(job: any): string | null {
 
 const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
   en: {
-    appName: 'Kaam Connect',
+    appName: 'MyOfizo',
     tagline: 'Daily Work • Instant Orders • Trusted Network',
     login: 'Log In',
     signup: 'Sign Up',
@@ -133,7 +134,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'My Rating',
   },
   hi: {
-    appName: 'काम कनेक्ट',
+    appName: 'MyOfizo',
     tagline: 'दैनिक काम • तुरंत ऑर्डर • भरोसेमंद नेटवर्क',
     login: 'लॉग इन',
     signup: 'साइन अप',
@@ -199,7 +200,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'मेरी रेटिंग',
   },
   gu: {
-    appName: 'કામ કનેક્ટ',
+    appName: 'MyOfizo',
     tagline: 'દૈનિક કામ • ત્વરિત ઓર્ડર • વિશ્વસનીય નેટવર્ક',
     login: 'લોગ ઇન',
     signup: 'સાઇન અપ',
@@ -265,7 +266,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'મારું રેટિંગ',
   },
   mr: {
-    appName: 'काम कनेक्ट',
+    appName: 'MyOfizo',
     tagline: 'दैनंदिन काम • त्वरित ऑर्डर • विश्वासार्ह नेटवर्क',
     login: 'लॉग इन',
     signup: 'साइन अप',
@@ -331,7 +332,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'माझे रेटिंग',
   },
   ta: {
-    appName: 'காம் கனெக்ட்',
+    appName: 'MyOfizo',
     tagline: 'தினசரி வேலை • உடனடி ஆர்டர் • நம்பகமான வலைப்பின்னல்',
     login: 'உள்நுழைக',
     signup: 'பதிவு செய்க',
@@ -397,7 +398,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'எனது மதிப்பீடு',
   },
   te: {
-    appName: 'కామ్ కనెక్ట్',
+    appName: 'MyOfizo',
     tagline: 'రోజువారీ పని • తక్షణ ఆర్డర్ • నమ్మకమైన నెట్‌వర్క్',
     login: 'లాగిన్',
     signup: 'సైన్ అప్',
@@ -463,7 +464,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'నా రేటింగ్',
   },
   bn: {
-    appName: 'কাম কানেক্ট',
+    appName: 'MyOfizo',
     tagline: 'দৈনিক কাজ • দ্রুত অর্ডার • বিশ্বস্ত নেটওয়ার্ক',
     login: 'লগ ইন',
     signup: 'সাইন আপ',
@@ -529,7 +530,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     myRating: 'আমার রেটিং',
   },
   pa: {
-    appName: 'ਕਾਮ ਕਨੈਕਟ',
+    appName: 'MyOfizo',
     tagline: 'ਰੋਜ਼ਾਨਾ ਕੰਮ • ਤੁਰੰਤ ਆਰਡਰ • ਭਰੋਸੇਮੰਦ ਨੈੱਟਵਰਕ',
     login: 'ਲੌਗ ਇਨ',
     signup: 'ਸਾਈਨ ਅੱਪ',
@@ -729,7 +730,7 @@ function haversineDistanceKm(
   return Number((R * c).toFixed(1));
 }
 
-export default function KaamApp() {
+export default function MyOfizoApp() {
   const [appLanguage, setAppLanguage] = useState<AppLanguage>('en');
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
 
@@ -1157,7 +1158,7 @@ export default function KaamApp() {
       setShowProfileScreen(false);
       setProfileSubView('hub');
       setIsEditingDetails(false);
-      if (typeof window !== 'undefined' && !window.localStorage.getItem('kaam_permissions_granted')) {
+      if (typeof window !== 'undefined' && !window.localStorage.getItem(PERMISSIONS_GRANTED_KEY)) {
         setShowPermissions(true);
       }
     }
@@ -1457,12 +1458,12 @@ export default function KaamApp() {
     if (!session?.user) return '';
     const ext = file.name.split('.').pop();
     const path = `${folder}/${session.user.id}-${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('kaam-media').upload(path, file, { upsert: true });
+    const { error } = await supabase.storage.from('myofizo-media').upload(path, file, { upsert: true });
     if (error) {
       alert('Upload failed: ' + error.message);
       return '';
     }
-    const { data } = supabase.storage.from('kaam-media').getPublicUrl(path);
+    const { data } = supabase.storage.from('myofizo-media').getPublicUrl(path);
     return data.publicUrl;
   };
 
@@ -2000,7 +2001,7 @@ export default function KaamApp() {
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shrink-0">
-                <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover rounded-2xl" />
+                <img src="/MyOfizo-logo.png" alt="MyOfizo Logo" className="w-full h-full object-cover rounded-2xl" />
               </div>
               <div>
                 <h1 className="text-2xl font-black tracking-tight">{t('appName')}</h1>
@@ -2772,7 +2773,7 @@ export default function KaamApp() {
               className="flex flex-col items-center gap-1 group cursor-pointer focus:outline-none"
             >
               <div className="w-11 h-11 rounded-2xl bg-blue-600 dark:bg-sky-500 overflow-hidden shadow-2xs ring-2 ring-blue-500/15 dark:ring-sky-400/30 group-hover:scale-105 transition">
-                <img src="/needhub-logo.png" alt="App Logo" className="w-full h-full object-cover" />
+                <img src="/MyOfizo-logo.png" alt="MyOfizo Logo" className="w-full h-full object-cover" />
               </div>
               <span className="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
                 {activeMode === 'post' ? t('jobPost') : t('jobFind')} • {t('tapToSwitch')}
