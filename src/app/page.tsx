@@ -8,18 +8,144 @@ import ProviderSuggestions from '@/components/ProviderSuggestions';
 import WorkerJobRequestsPanel from '@/components/WorkerJobRequestsPanel';
 import FirstTimeOnboarding, { type SeekerJobCard } from '@/components/FirstTimeOnboarding';
 
-const JOB_TYPES = [
+const SECURITY_QUESTIONS: string[] = [
+  'What is the name of your first school or hometown?',
+  'What is your favorite childhood nickname?',
+  'What was the name of your first pet or favorite animal?',
+  'What is your favorite dish or street food?',
+  'Who is your favorite teacher, coach, or mentor?',
+  'What is the make or model of your first cycle, bike, or car?',
+  'In which city or town did your parents meet?',
+  'What is a memorable festival or trip from your childhood?',
+];
+
+const GLOBAL_JOB_AND_HELP_TYPES: string[] = [
+  // General & Daily Help
   'Helper',
-  'Driver',
-  'Delivery Partner',
+  'Daily Wage Worker',
+  'General Laborer',
+  'Errand Runner',
+  'Personal Assistant',
+  'Queue / Line Stander',
+  'Document Pickup & Drop',
+  'Market Shopping Helper',
+  'Hospital / Elder Companion',
+  'Babysitter / Nanny',
+  'House Sitter',
+  'Pet Walker / Pet Sitter',
+  'Groomer / Dog Walker',
+
+  // Home Repairs, Maintenance & Trades
   'Electrician',
   'Plumber',
+  'Carpenter',
+  'Painter',
+  'Mason / Mistri',
+  'Welder / Fabricator',
+  'Tile & Marble Layer',
+  'False Ceiling Installer',
+  'POP / Plaster Worker',
+  'Glass & Mirror Fitter',
+  'Locksmith',
+  'Waterproofing Specialist',
+  'Termite & Pest Control',
+  'AC Technician',
+  'Refrigerator & Fridge Technician',
+  'Washing Machine Technician',
+  'Microwave & Geyser Technician',
+  'RO / Water Purifier Technician',
+  'Inverter & Solar Technician',
+  'CCTV & Security Camera Installer',
+  'Smart Home & Doorbell Installer',
+  'Curtain & Blind Installer',
+  'Furniture Assembler',
+  'Sofa & Mattress Cleaner',
+
+  // Shifting, Packing, Loading & Transport
   'Loader / Packer',
-  'Event Staff',
+  'House Shifting Helper',
+  'Tempo / Pickup Driver',
+  'Car Driver',
+  'Cab / Taxi Driver',
+  'Auto / E-Rickshaw Driver',
+  'Truck / Heavy Vehicle Driver',
+  'Crane / Forklift Operator',
+  'JCB / Excavator Operator',
+  'Delivery Partner',
+  'Parcel & Courier Rider',
+  'Grocery & Food Delivery',
+  'Medicine Delivery Helper',
+
+  // Cleaning & Housekeeping
   'Cleaner',
+  'Deep House Cleaner',
+  'Maid / Domestic Help',
   'Cook / Kitchen Helper',
-  'Technician',
+  'Home Chef / Meal Prep',
+  'Dishwasher / Utensil Cleaner',
+  'Bathroom & Toilet Cleaner',
+  'Office Cleaner / Janitor',
+  'Window & Facade Cleaner',
+  'Car Washer & Detailer',
+  'Laundry & Ironing Helper',
+
+  // Construction & Industrial
+  'Construction Helper',
+  'Bar Bender / Steel Fixer',
+  'Scaffolding Worker',
+  'Road & Paving Worker',
+  'Warehouse Picker & Packer',
+  'Factory Machine Operator',
+  'Quality Check / Packaging Helper',
+  'Boilerman / Plant Helper',
+  'Generator Operator',
+  'Watchman / Security Guard',
+  'Bouncer / Event Security',
+
+  // Events, Hospitality, Retail & Shops
+  'Event Staff',
+  'Wedding & Party Helper',
+  'Catering Server / Waiter',
+  'Bartender / Barista',
+  'Stage / Tent / Lighting Setup',
+  'Sound & DJ Helper',
+  'Photographer / Videographer',
+  'Photo / Video Editor',
+  'Shop Assistant / Salesperson',
+  'Store Stocking & Merchandiser',
+  'Cashier / Billing Helper',
+  'Promoter / Flyer Distributor',
+  'Receptionist / Front Desk',
+  'Office Boy / Peon',
+  'Data Entry / Computer Operator',
+
+  // Agriculture, Gardening & Outdoor
+  'Gardener / Mali',
+  'Lawn & Hedge Trimmer',
+  'Tree Cutter / Pruner',
+  'Farm Worker / Krishi Sahayak',
+  'Irrigation & Pump Helper',
+  'Dairy / Cattle Caretaker',
+  'Poultry Farm Helper',
+
+  // Tutoring, Care, Fitness & Creative
+  'Home Tutor',
+  'Math / Science / English Tutor',
+  'Computer / Coding Tutor',
+  'Music / Dance / Art Instructor',
+  'Yoga / Fitness Trainer',
+  'Physiotherapy / Rehab Helper',
+  'Tailor / Alteration Specialist',
+  'Beautician / Makeup Artist',
+  'Hair Stylist / Barber',
+  'Mehndi Artist',
+  'Graphic Designer',
+  'Social Media / Content Helper',
+  'Translation / Typing Helper',
+  'Other / Custom Help',
 ];
+
+const JOB_TYPES = GLOBAL_JOB_AND_HELP_TYPES;
 
 const MODE_STORAGE_KEY = 'myofizo_app_mode_v2';
 const SEEN_NOTIFS_STORAGE_KEY = 'myofizo_seen_notification_ids_v1';
@@ -29,6 +155,7 @@ const SEEN_MESSAGES_STORAGE_KEY = 'myofizo_seen_message_ids_v1';
 const ONBOARDING_DONE_KEY = 'myofizo_onboarding_done_v1';
 const SEEKER_CARD_KEY = 'myofizo_seeker_job_card_v1';
 const PERMISSIONS_GRANTED_KEY = 'myofizo_permissions_granted';
+const SECURITY_REMINDER_DISMISSED_KEY = 'myofizo_security_q_reminder_dismissed_v1';
 
 export type AppLanguage = 'en' | 'hi' | 'gu' | 'mr' | 'ta' | 'te' | 'bn' | 'pa';
 
@@ -42,6 +169,41 @@ export const SUPPORTED_LANGUAGES: { code: AppLanguage; label: string; native: st
   { code: 'bn', label: 'Bengali', native: 'বাংলা' },
   { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
 ];
+
+function normalizeLanguageCode(raw: any): AppLanguage {
+  const val = String(raw || '').trim().toLowerCase();
+  if (val === 'en' || val.startsWith('en-') || val === 'english') return 'en';
+  if (val === 'hi' || val.startsWith('hi-') || val === 'hindi') return 'hi';
+  if (val === 'gu' || val.startsWith('gu-') || val === 'gujarati') return 'gu';
+  if (val === 'mr' || val.startsWith('mr-') || val === 'marathi') return 'mr';
+  if (val === 'ta' || val.startsWith('ta-') || val === 'tamil') return 'ta';
+  if (val === 'te' || val.startsWith('te-') || val === 'telugu') return 'te';
+  if (val === 'bn' || val.startsWith('bn-') || val === 'bengali') return 'bn';
+  if (val === 'pa' || val.startsWith('pa-') || val === 'punjabi') return 'pa';
+  return 'en';
+}
+
+function formatDisplayPhone(rawPhone?: string | null): string {
+  if (!rawPhone) return '';
+  const trimmed = String(rawPhone).trim();
+  const match = trimmed.match(/^(\+\d{1,4})[\s-]?(\d+)$/);
+  if (match) {
+    return `${match[1]} ${match[2]}`;
+  }
+  return trimmed;
+}
+
+async function hashSecurityAnswer(answer: string): Promise<string> {
+  const normalized = answer.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(`myofizo_sec_v1:${normalized}`);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return `plain:${normalized}`;
+}
 
 export function buildGoogleMapsDirectionsUrl(job: any): string | null {
   const lat = job?.lat ?? job?.latitude ?? job?.location_lat;
@@ -76,8 +238,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'Job Post',
     jobFind: 'Job Find',
     tapToSwitch: 'Tap to Switch',
-    postNewJob: '+ Post New Job',
-    closePostForm: 'Close Post New Job Form',
+    postNewJob: '+ Post Your Gig',
+    closePostForm: 'Close Post Your Gig Form',
     search: 'Search',
     searchRoleAreaPlaceholder: 'Search worker, role, or area...',
     recentSearches: 'Recent Searches',
@@ -142,8 +304,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'जॉब पोस्ट',
     jobFind: 'जॉब खोजें',
     tapToSwitch: 'बदलने के लिए टैप करें',
-    postNewJob: '+ नई जॉब पोस्ट करें',
-    closePostForm: 'जॉब फॉर्म बंद करें',
+    postNewJob: '+ अपनी गिग पोस्ट करें',
+    closePostForm: 'गिग फॉर्म बंद करें',
     search: 'खोजें',
     searchRoleAreaPlaceholder: 'वर्कर, काम का प्रकार या क्षेत्र खोजें...',
     recentSearches: 'पिछली खोज',
@@ -208,8 +370,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'જોબ પોસ્ટ',
     jobFind: 'જોબ શોધો',
     tapToSwitch: 'બદલવા માટે ટેપ કરો',
-    postNewJob: '+ નવી જોબ પોસ્ટ કરો',
-    closePostForm: 'જોબ ફોર્મ બંધ કરો',
+    postNewJob: '+ તમારી ગિગ પોસ્ટ કરો',
+    closePostForm: 'ફોર્મ બંધ કરો',
     search: 'શોધો',
     searchRoleAreaPlaceholder: 'વર્કર, રોલ અથવા વિસ્તાર શોધો...',
     recentSearches: 'તાજેતરની શોધ',
@@ -274,8 +436,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'जॉब पोस्ट',
     jobFind: 'जॉब शोधा',
     tapToSwitch: 'बदलण्यासाठी टॅप करा',
-    postNewJob: '+ नवीन जॉब पोस्ट करा',
-    closePostForm: 'जॉब फॉर्म बंद करा',
+    postNewJob: '+ तुमची गिग पोस्ट करा',
+    closePostForm: 'फॉर्म बंद करा',
     search: 'शोधा',
     searchRoleAreaPlaceholder: 'कामगार, भूमिका किंवा परिसर शोधा...',
     recentSearches: 'मागील शोध',
@@ -340,7 +502,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'வேலை பதிவு',
     jobFind: 'வேலை தேடு',
     tapToSwitch: 'மாற்ற தட்டவும்',
-    postNewJob: '+ புதிய வேலையைப் பதிவு செய்க',
+    postNewJob: '+ உங்கள் கிக் பதிவு செய்க',
     closePostForm: 'படிவத்தை மூடு',
     search: 'தேடு',
     searchRoleAreaPlaceholder: 'பணியாளர், பணி அல்லது பகுதியைத் தேடுங்கள்...',
@@ -406,7 +568,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'జాబ్ పోస్ట్',
     jobFind: 'జాబ్ వెతకండి',
     tapToSwitch: 'మార్చడానికి నొక్కండి',
-    postNewJob: '+ కొత్త జాబ్ పోస్ట్ చేయండి',
+    postNewJob: '+ మీ గిగ్ పోస్ట్ చేయండి',
     closePostForm: 'ఫారమ్ మూసివేయండి',
     search: 'వెతకండి',
     searchRoleAreaPlaceholder: 'వర్కర్, పని లేదా ప్రాంతం వెతకండి...',
@@ -472,7 +634,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'জব পোস্ট',
     jobFind: 'জব খুঁজুন',
     tapToSwitch: 'বদল করতে ট্যাপ করুন',
-    postNewJob: '+ নতুন জব পোস্ট করুন',
+    postNewJob: '+ আপনার গিগ পোস্ট করুন',
     closePostForm: 'ফর্ম বন্ধ করুন',
     search: 'খুঁজুন',
     searchRoleAreaPlaceholder: 'কর্মী, কাজের ধরন বা এলাকা খুঁজুন...',
@@ -538,7 +700,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     jobPost: 'ਜੌਬ ਪੋਸਟ',
     jobFind: 'ਜੌਬ ਲੱਭੋ',
     tapToSwitch: 'ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ',
-    postNewJob: '+ ਨਵੀਂ ਜੌਬ ਪੋਸਟ ਕਰੋ',
+    postNewJob: '+ ਆਪਣੀ ਗਿਗ ਪੋਸਟ ਕਰੋ',
     closePostForm: 'ਫਾਰਮ ਬੰਦ ਕਰੋ',
     search: 'ਖੋਜੋ',
     searchRoleAreaPlaceholder: 'ਵਰਕਰ, ਕੰਮ ਜਾਂ ਇਲਾਕਾ ਲੱਭੋ...',
@@ -708,6 +870,27 @@ type AppNotification = {
   title: string;
   detail: string;
   timestamp: string;
+  action?: () => void;
+};
+
+type NavOverlayKind =
+  | 'profile'
+  | 'postForm'
+  | 'notifications'
+  | 'messages'
+  | 'menuModal'
+  | 'languagePicker'
+  | 'registerWorkCard'
+  | 'forgotPassword'
+  | 'securitySetupModal'
+  | 'postedJob'
+  | 'historyItem'
+  | 'availableJob'
+  | 'appliedApp';
+
+type NavEntry = {
+  kind: NavOverlayKind;
+  id?: string;
 };
 
 function haversineDistanceKm(
@@ -746,6 +929,36 @@ export default function MyOfizoApp() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
+
+  // Optional security questions during signup & reset flow
+  const [signupQuestion1, setSignupQuestion1] = useState(SECURITY_QUESTIONS[0]);
+  const [signupAnswer1, setSignupAnswer1] = useState('');
+  const [signupQuestion2, setSignupQuestion2] = useState(SECURITY_QUESTIONS[1]);
+  const [signupAnswer2, setSignupAnswer2] = useState('');
+  const [skippedSecurityAtSignup, setSkippedSecurityAtSignup] = useState(false);
+  const [dismissedSecurityReminder, setDismissedSecurityReminder] = useState(false);
+
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false);
+  const [forgotStep, setForgotStep] = useState<'lookup' | 'reset'>('lookup');
+  const [forgotPhone, setForgotPhone] = useState('');
+  const [forgotQ1, setForgotQ1] = useState('');
+  const [forgotQ2, setForgotQ2] = useState('');
+  const [forgotA1, setForgotA1] = useState('');
+  const [forgotA2, setForgotA2] = useState('');
+  const [newResetPassword, setNewResetPassword] = useState('');
+  const [confirmResetPassword, setConfirmResetPassword] = useState('');
+  const [forgotStatusMsg, setForgotStatusMsg] = useState('');
+  const [forgotErrorMsg, setForgotErrorMsg] = useState('');
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+
+  // Settings security questions state
+  const [showSecuritySetupModal, setShowSecuritySetupModal] = useState(false);
+  const [secQ1, setSecQ1] = useState(SECURITY_QUESTIONS[0]);
+  const [secA1, setSecA1] = useState('');
+  const [secQ2, setSecQ2] = useState(SECURITY_QUESTIONS[1]);
+  const [secA2, setSecA2] = useState('');
+  const [secSaveMsg, setSecSaveMsg] = useState('');
+
   const [providerRefreshKey, setProviderRefreshKey] = useState(0);
   const [showRegisterWorkCard, setShowRegisterWorkCard] = useState(false);
   const [postSearchQuery, setPostSearchQuery] = useState('');
@@ -783,6 +996,103 @@ export default function MyOfizoApp() {
   const [openSeekerCardDirectly, setOpenSeekerCardDirectly] = useState(false);
   const [seekerJobCard, setSeekerJobCard] = useState<SeekerJobCard | null>(null);
 
+  // Hardware / Browser back-button stack
+  const navStackRef = useRef<NavEntry[]>([]);
+  const ignoreNextPopRef = useRef(false);
+
+  const pushNavOverlay = useCallback((kind: NavOverlayKind, id?: string) => {
+    if (typeof window === 'undefined') return;
+    const top = navStackRef.current[navStackRef.current.length - 1];
+    if (top && top.kind === kind && top.id === id) return;
+    navStackRef.current.push({ kind, id });
+    try {
+      window.history.pushState(
+        { myofizoNavDepth: navStackRef.current.length, kind, id },
+        '',
+        window.location.href
+      );
+    } catch {
+      // ignore history errors
+    }
+  }, []);
+
+  const closeOverlayByKind = useCallback((kind: NavOverlayKind) => {
+    switch (kind) {
+      case 'languagePicker':
+        setShowLanguagePicker(false);
+        break;
+      case 'forgotPassword':
+        setShowForgotPasswordModal(false);
+        break;
+      case 'securitySetupModal':
+        setShowSecuritySetupModal(false);
+        break;
+      case 'registerWorkCard':
+        setShowRegisterWorkCard(false);
+        break;
+      case 'menuModal':
+        setActiveMenuModal(null);
+        break;
+      case 'notifications':
+        setSelectedNotification(null);
+        setShowNotificationsModal(false);
+        break;
+      case 'messages':
+        setShowMessagesModal(false);
+        setSelectedChatUser(null);
+        break;
+      case 'postForm':
+        setShowPostForm(false);
+        break;
+      case 'postedJob':
+        setSelectedPostedJob(null);
+        break;
+      case 'historyItem':
+        setSelectedHistoryItem(null);
+        break;
+      case 'availableJob':
+        setSelectedAvailableJob(null);
+        break;
+      case 'appliedApp':
+        setSelectedAppliedApp(null);
+        break;
+      case 'profile':
+        if (profileSubView !== 'hub') {
+          setProfileSubView('hub');
+        } else {
+          setShowProfileScreen(false);
+        }
+        break;
+    }
+  }, [profileSubView]);
+
+  const dismissTopNav = useCallback(
+    (kind: NavOverlayKind) => {
+      closeOverlayByKind(kind);
+      const idx = navStackRef.current.findIndex((item) => item.kind === kind);
+      if (idx !== -1) {
+        navStackRef.current.splice(idx, 1);
+      }
+    },
+    [closeOverlayByKind]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false;
+        return;
+      }
+      const popped = navStackRef.current.pop();
+      if (popped) {
+        closeOverlayByKind(popped.kind);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [closeOverlayByKind]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
@@ -809,9 +1119,10 @@ export default function MyOfizoApp() {
   const [chatText, setChatText] = useState('');
   const [connectSearchQuery, setConnectSearchQuery] = useState('');
 
+  // Unified Job Type combobox state (select + type + live suggestions)
   const [showPostForm, setShowPostForm] = useState(false);
-  const [jobType, setJobType] = useState('Helper');
-  const [customJobType, setCustomJobType] = useState('');
+  const [jobTypeInput, setJobTypeInput] = useState('Helper');
+  const [showJobTypeSuggestions, setShowJobTypeSuggestions] = useState(false);
   const [peopleNeeded, setPeopleNeeded] = useState(1);
   const [payPerPerson, setPayPerPerson] = useState('500');
   const [workDate, setWorkDate] = useState('');
@@ -854,16 +1165,30 @@ export default function MyOfizoApp() {
 
   const [notifTimestamp, setNotifTimestamp] = useState('');
 
+  const filteredJobTypeSuggestions = useMemo(() => {
+    const q = jobTypeInput.trim().toLowerCase();
+    if (!q) return JOB_TYPES.slice(0, 20);
+    const startsWith = JOB_TYPES.filter((item) => item.toLowerCase().startsWith(q));
+    const includes = JOB_TYPES.filter(
+      (item) => !item.toLowerCase().startsWith(q) && item.toLowerCase().includes(q)
+    );
+    return [...startsWith, ...includes].slice(0, 25);
+  }, [jobTypeInput]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const savedMode = window.localStorage.getItem(MODE_STORAGE_KEY);
     if (savedMode === 'post' || savedMode === 'find') {
       setActiveMode(savedMode);
     }
-    const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY) as AppLanguage | null;
-    if (savedLang && TRANSLATIONS[savedLang]) {
-      setAppLanguage(savedLang);
+    const savedLang = normalizeLanguageCode(window.localStorage.getItem(LANG_STORAGE_KEY));
+    setAppLanguage(savedLang);
+    window.localStorage.setItem(LANG_STORAGE_KEY, savedLang);
+
+    if (window.localStorage.getItem(SECURITY_REMINDER_DISMISSED_KEY) === '1') {
+      setDismissedSecurityReminder(true);
     }
+
     try {
       const rawSeen = window.localStorage.getItem(SEEN_NOTIFS_STORAGE_KEY);
       if (rawSeen) {
@@ -1036,12 +1361,13 @@ export default function MyOfizoApp() {
     );
   };
 
-  const handleSelectLanguage = (nextLang: AppLanguage) => {
+  const handleSelectLanguage = (nextLangRaw: any) => {
+    const nextLang = normalizeLanguageCode(nextLangRaw);
     setAppLanguage(nextLang);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
     }
-    setShowLanguagePicker(false);
+    dismissTopNav('languagePicker');
     if (session?.user?.id) {
       supabase
         .from('profiles')
@@ -1121,8 +1447,170 @@ export default function MyOfizoApp() {
     setEmergencyContact(profData?.emergency_contact || '');
     setAvatarUrl(profData?.avatar_url || '');
     setUpiQrUrl(profData?.upi_qr_url || '');
+    if (profData?.security_q1) setSecQ1(profData.security_q1);
+    if (profData?.security_q2) setSecQ2(profData.security_q2);
     setHasProfileChanges(false);
     setShowPhotoMenu(false);
+  };
+
+  const hasSecurityQuestionsSet = useMemo(() => {
+    return Boolean(
+      profile?.security_q1 &&
+        profile?.security_q2 &&
+        (profile?.security_a1_hash || profile?.security_a1) &&
+        (profile?.security_a2_hash || profile?.security_a2)
+    );
+  }, [profile]);
+
+  const openSecuritySetupModal = () => {
+    if (profile?.security_q1) setSecQ1(profile.security_q1);
+    if (profile?.security_q2) setSecQ2(profile.security_q2);
+    setSecA1('');
+    setSecA2('');
+    setSecSaveMsg('');
+    setShowSecuritySetupModal(true);
+    pushNavOverlay('securitySetupModal');
+  };
+
+  const handleSaveSecurityQuestions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session?.user?.id) return;
+    setSecSaveMsg('');
+
+    if (!secQ1 || !secQ2 || secQ1 === secQ2) {
+      return setSecSaveMsg('Please choose two different security questions.');
+    }
+    if (!secA1.trim() || !secA2.trim()) {
+      return setSecSaveMsg('Please enter answers for both selected questions.');
+    }
+
+    const [h1, h2] = await Promise.all([
+      hashSecurityAnswer(secA1),
+      hashSecurityAnswer(secA2),
+    ]);
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({
+        security_q1: secQ1,
+        security_a1_hash: h1,
+        security_q2: secQ2,
+        security_a2_hash: h2,
+      })
+      .eq('id', session.user.id)
+      .select()
+      .single();
+
+    if (error) {
+      return setSecSaveMsg(error.message || 'Unable to save security questions.');
+    }
+
+    if (data) setProfile(data);
+    setSecA1('');
+    setSecA2('');
+    setSecSaveMsg('Security questions saved! You can now recover your password anytime.');
+    setDismissedSecurityReminder(false);
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(SECURITY_REMINDER_DISMISSED_KEY);
+    }
+  };
+
+  const handleLookupForgotQuestions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotErrorMsg('');
+    setForgotStatusMsg('');
+
+    const cleanLookupPhone = normalizePhoneWithCode(countryCode, forgotPhone);
+    if (!cleanLookupPhone) {
+      return setForgotErrorMsg('Please enter a valid mobile number.');
+    }
+
+    try {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc(
+        'get_security_questions_by_phone',
+        { target_phone: cleanLookupPhone }
+      );
+
+      if (!rpcErr && rpcData) {
+        const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+        if (row?.security_q1 && row?.security_q2) {
+          setForgotQ1(row.security_q1);
+          setForgotQ2(row.security_q2);
+          setForgotStep('reset');
+          return;
+        }
+      }
+
+      const { data: profRow } = await supabase
+        .from('profiles')
+        .select('security_q1, security_q2')
+        .eq('phone', cleanLookupPhone)
+        .maybeSingle();
+
+      if (profRow?.security_q1 && profRow?.security_q2) {
+        setForgotQ1(profRow.security_q1);
+        setForgotQ2(profRow.security_q2);
+        setForgotStep('reset');
+      } else {
+        setForgotErrorMsg(
+          'No security questions are set for this number. Please set them in Settings after logging in.'
+        );
+      }
+    } catch {
+      setForgotErrorMsg('Unable to look up security questions right now.');
+    }
+  };
+
+  const handleResetPasswordWithQuestions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotErrorMsg('');
+    setForgotStatusMsg('');
+
+    if (!forgotA1.trim() || !forgotA2.trim()) {
+      return setForgotErrorMsg('Please answer both security questions.');
+    }
+    if (newResetPassword.trim().length < 6) {
+      return setForgotErrorMsg('New password must be at least 6 characters.');
+    }
+    if (newResetPassword.trim() !== confirmResetPassword.trim()) {
+      return setForgotErrorMsg('New password and confirm password do not match.');
+    }
+
+    const cleanLookupPhone = normalizePhoneWithCode(countryCode, forgotPhone);
+    setIsResettingPassword(true);
+    try {
+      const [h1, h2] = await Promise.all([
+        hashSecurityAnswer(forgotA1),
+        hashSecurityAnswer(forgotA2),
+      ]);
+
+      const { data, error } = await supabase.rpc('reset_password_with_security_questions', {
+        target_phone: cleanLookupPhone,
+        answer1_hash: h1,
+        answer2_hash: h2,
+        new_password: newResetPassword.trim(),
+      });
+
+      if (error || data === false) {
+        setForgotErrorMsg(
+          error?.message || 'Answers did not match or password reset is not configured on backend.'
+        );
+        setIsResettingPassword(false);
+        return;
+      }
+
+      setForgotStatusMsg('Password reset successful! You can now log in with your new password.');
+      setPhone(forgotPhone);
+      setPassword('');
+      setForgotA1('');
+      setForgotA2('');
+      setNewResetPassword('');
+      setConfirmResetPassword('');
+    } catch {
+      setForgotErrorMsg('Failed to reset password.');
+    } finally {
+      setIsResettingPassword(false);
+    }
   };
 
   const loadEverything = async (userId: string) => {
@@ -1140,6 +1628,14 @@ export default function MyOfizoApp() {
 
     setProfile(prof || null);
     syncProfileFormState(prof, session?.user);
+
+    if (prof?.preferred_language) {
+      const normalizedProfLang = normalizeLanguageCode(prof.preferred_language);
+      setAppLanguage(normalizedProfLang);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LANG_STORAGE_KEY, normalizedProfLang);
+      }
+    }
 
     if (prof?.role === 'hirer' && !isOnboardingDone) {
       setActiveMode('post');
@@ -1217,6 +1713,17 @@ export default function MyOfizoApp() {
     const items: AppNotification[] = [];
     const nowLabel = notifTimestamp;
     const userId = session?.user?.id;
+
+    if (userId && !hasSecurityQuestionsSet) {
+      items.push({
+        id: 'notif-set-security-questions',
+        title: 'Set Security Questions for Password Recovery',
+        detail:
+          'You skipped or have not set security questions yet. Set 2 questions in Settings so you can reset your password without OTP.',
+        timestamp: nowLabel,
+        action: openSecuritySetupModal,
+      });
+    }
 
     const missingFields: string[] = [];
     if (!profile?.email && !profileEmail) missingFields.push('Email');
@@ -1320,6 +1827,7 @@ export default function MyOfizoApp() {
   }, [
     notifTimestamp,
     session,
+    hasSecurityQuestionsSet,
     profile,
     profileEmail,
     gender,
@@ -1418,6 +1926,19 @@ export default function MyOfizoApp() {
       return setAuthError('Please enter your email address.');
     }
 
+    const hasQ1Ans = Boolean(signupAnswer1.trim());
+    const hasQ2Ans = Boolean(signupAnswer2.trim());
+    const wantsSecurityNow = !skippedSecurityAtSignup && (hasQ1Ans || hasQ2Ans);
+
+    if (wantsSecurityNow) {
+      if (!signupQuestion1 || !signupQuestion2 || signupQuestion1 === signupQuestion2) {
+        return setAuthError('Please choose two different security questions or click Skip.');
+      }
+      if (!hasQ1Ans || !hasQ2Ans) {
+        return setAuthError('Please answer both selected security questions or click Skip.');
+      }
+    }
+
     const alreadyExists = await checkExistingAccountByPhoneOrEmail(cleanAuthPhone, cleanEmail);
     if (alreadyExists) {
       return setAuthError('This mobile number or email is already registered. Please use Log In instead.');
@@ -1439,15 +1960,28 @@ export default function MyOfizoApp() {
     }
 
     if (data.user) {
-      const { error: profErr } = await supabase.from('profiles').upsert(
-        {
-          id: data.user.id,
-          phone: cleanAuthPhone,
-          email: cleanEmail || null,
-          onboarding_completed: false,
-        },
-        { onConflict: 'id' }
-      );
+      const profileInitPayload: Record<string, any> = {
+        id: data.user.id,
+        phone: cleanAuthPhone,
+        email: cleanEmail || null,
+        preferred_language: appLanguage,
+        onboarding_completed: false,
+      };
+
+      if (wantsSecurityNow) {
+        const [h1, h2] = await Promise.all([
+          hashSecurityAnswer(signupAnswer1),
+          hashSecurityAnswer(signupAnswer2),
+        ]);
+        profileInitPayload.security_q1 = signupQuestion1;
+        profileInitPayload.security_a1_hash = h1;
+        profileInitPayload.security_q2 = signupQuestion2;
+        profileInitPayload.security_a2_hash = h2;
+      }
+
+      const { error: profErr } = await supabase
+        .from('profiles')
+        .upsert(profileInitPayload, { onConflict: 'id' });
       if (profErr?.code === '23505') {
         setAuthError('This mobile number is already linked to another account.');
       }
@@ -1483,6 +2017,7 @@ export default function MyOfizoApp() {
       email: profileEmail.trim() || null,
       avatar_url: finalAvatar || null,
       upi_qr_url: upiQrUrl || null,
+      preferred_language: appLanguage,
       onboarding_completed: true,
     };
     if (gender) payload.gender = gender;
@@ -1543,9 +2078,17 @@ export default function MyOfizoApp() {
 
   const handleUpdateProfileField = async (updates: any) => {
     if (!session?.user) return;
+    const normalizedUpdates = { ...updates };
+    if (normalizedUpdates.preferred_language) {
+      normalizedUpdates.preferred_language = normalizeLanguageCode(normalizedUpdates.preferred_language);
+      setAppLanguage(normalizedUpdates.preferred_language);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(LANG_STORAGE_KEY, normalizedUpdates.preferred_language);
+      }
+    }
     const { data } = await supabase
       .from('profiles')
-      .update(updates)
+      .update(normalizedUpdates)
       .eq('id', session.user.id)
       .select()
       .single();
@@ -1589,7 +2132,7 @@ export default function MyOfizoApp() {
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session?.user) return;
-    const finalType = customJobType.trim() || jobType;
+    const finalType = jobTypeInput.trim() || 'Helper';
     recordRecentRoleSearch(finalType);
 
     const payload: Record<string, any> = {
@@ -1613,8 +2156,8 @@ export default function MyOfizoApp() {
 
     const { error } = await supabase.from('jobs').insert(payload);
     if (error) return alert(error.message);
-    setShowPostForm(false);
-    setCustomJobType('');
+    dismissTopNav('postForm');
+    setShowJobTypeSuggestions(false);
     setJobDescription('');
     setJobLat(null);
     setJobLng(null);
@@ -1634,19 +2177,19 @@ export default function MyOfizoApp() {
         description: editJobDesc,
       })
       .eq('id', selectedPostedJob.id);
-    setSelectedPostedJob(null);
+    dismissTopNav('postedJob');
     loadEverything(session.user.id);
   };
 
   const handleCancelPostedJob = async (jobId: string) => {
     await supabase.from('jobs').update({ status: 'cancelled' }).eq('id', jobId);
-    setSelectedPostedJob(null);
+    dismissTopNav('postedJob');
     if (session?.user?.id) loadEverything(session.user.id);
   };
 
   const handleDeleteJob = async (jobId: string) => {
     await supabase.from('jobs').delete().eq('id', jobId);
-    setSelectedPostedJob(null);
+    dismissTopNav('postedJob');
     if (session?.user?.id) loadEverything(session.user.id);
   };
 
@@ -1884,14 +2427,14 @@ export default function MyOfizoApp() {
     };
     setMyApplications((prev) => [...prev, optimisticApp]);
     setAllPlatformApps((prev) => [...prev, optimisticApp]);
-    setSelectedAvailableJob(null);
+    dismissTopNav('availableJob');
     alert('Job accepted and moved to Active Jobs & Schedule.');
     loadEverything(session.user.id);
   };
 
   const handleCancelApplication = async (appId: string) => {
     await supabase.from('applications').update({ status: 'cancelled' }).eq('id', appId);
-    setSelectedAppliedApp(null);
+    dismissTopNav('appliedApp');
     loadEverything(session.user.id);
   };
 
@@ -1922,7 +2465,7 @@ export default function MyOfizoApp() {
 
     setCompletingApp(null);
     setPaymentChoice(null);
-    setSelectedAppliedApp(null);
+    dismissTopNav('appliedApp');
     loadEverything(session.user.id);
   };
 
@@ -1942,6 +2485,7 @@ export default function MyOfizoApp() {
     setIsEditingDetails(false);
     setHasProfileChanges(false);
     setShowProfileScreen(true);
+    pushNavOverlay('profile', 'hub');
   };
 
   const renderLanguageModal = () => {
@@ -1953,7 +2497,7 @@ export default function MyOfizoApp() {
             <h3 className="font-black text-base">{t('changeLanguage')}</h3>
             <button
               type="button"
-              onClick={() => setShowLanguagePicker(false)}
+              onClick={() => dismissTopNav('languagePicker')}
               className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
             >
               {t('close')}
@@ -1986,6 +2530,94 @@ export default function MyOfizoApp() {
     );
   };
 
+  const renderSecuritySetupModal = () => {
+    if (!showSecuritySetupModal) return null;
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
+        <form
+          onSubmit={handleSaveSecurityQuestions}
+          className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-3.5"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="font-black text-base">Set Questions to Reset Your Password</h3>
+            <button
+              type="button"
+              onClick={() => dismissTopNav('securitySetupModal')}
+              className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+            >
+              {t('close')}
+            </button>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Choose two security questions and save their answers. If you ever forget your password, you can reset it by answering both questions without needing an OTP.
+          </p>
+
+          <div>
+            <label className="block text-xs font-bold mb-1">Question 1</label>
+            <select
+              value={secQ1}
+              onChange={(e) => setSecQ1(e.target.value)}
+              className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"
+            >
+              {SECURITY_QUESTIONS.map((q) => (
+                <option key={q} value={q}>
+                  {q}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={secA1}
+              onChange={(e) => setSecA1(e.target.value)}
+              placeholder="Your answer for Question 1"
+              className="w-full mt-2 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold mb-1">Question 2</label>
+            <select
+              value={secQ2}
+              onChange={(e) => setSecQ2(e.target.value)}
+              className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"
+            >
+              {SECURITY_QUESTIONS.map((q) => (
+                <option key={q} value={q}>
+                  {q}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={secA2}
+              onChange={(e) => setSecA2(e.target.value)}
+              placeholder="Your answer for Question 2"
+              className="w-full mt-2 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+            />
+          </div>
+
+          {secSaveMsg && (
+            <p
+              className={`text-xs font-bold ${
+                secSaveMsg.toLowerCase().includes('saved') ? 'text-emerald-600' : 'text-rose-500'
+              }`}
+            >
+              {secSaveMsg}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
+          >
+            Save Security Questions
+          </button>
+        </form>
+      </div>
+    );
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white text-blue-600 dark:bg-slate-950 dark:text-sky-400 font-extrabold text-2xl">
@@ -2010,7 +2642,10 @@ export default function MyOfizoApp() {
             </div>
             <button
               type="button"
-              onClick={() => setShowLanguagePicker(true)}
+              onClick={() => {
+                setShowLanguagePicker(true);
+                pushNavOverlay('languagePicker');
+              }}
               className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-extrabold shrink-0"
             >
               {SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.native || 'English'}
@@ -2035,6 +2670,7 @@ export default function MyOfizoApp() {
               onClick={() => {
                 setAuthMode('signup');
                 setAuthError('');
+                setSkippedSecurityAtSignup(false);
               }}
               className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
                 authMode === 'signup' ? 'bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950' : 'text-slate-600 dark:text-slate-300'
@@ -2097,7 +2733,103 @@ export default function MyOfizoApp() {
                 required
                 className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
               />
+              {authMode === 'login' && (
+                <div className="mt-1.5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotPhone(phone);
+                      setForgotStep('lookup');
+                      setForgotQ1('');
+                      setForgotQ2('');
+                      setForgotA1('');
+                      setForgotA2('');
+                      setNewResetPassword('');
+                      setConfirmResetPassword('');
+                      setForgotErrorMsg('');
+                      setForgotStatusMsg('');
+                      setShowForgotPasswordModal(true);
+                      pushNavOverlay('forgotPassword');
+                    }}
+                    className="text-xs font-extrabold text-blue-600 dark:text-sky-400 hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+              )}
             </div>
+
+            {authMode === 'signup' && (
+              <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold">Set Questions to Reset Your Password</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSkippedSecurityAtSignup((prev) => !prev);
+                      setAuthError('');
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-extrabold text-slate-700 dark:text-slate-200"
+                  >
+                    {skippedSecurityAtSignup ? 'Set Now' : 'Skip'}
+                  </button>
+                </div>
+
+                {skippedSecurityAtSignup ? (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Skipped for now. You can set your two password-reset security questions anytime in Settings.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Optional: Choose 2 questions so you can reset your password without OTP.
+                    </p>
+                    <div>
+                      <select
+                        value={signupQuestion1}
+                        onChange={(e) => setSignupQuestion1(e.target.value)}
+                        aria-label="Security Question 1"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold"
+                      >
+                        {SECURITY_QUESTIONS.map((q) => (
+                          <option key={q} value={q}>
+                            {q}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Answer 1 (optional)"
+                        value={signupAnswer1}
+                        onChange={(e) => setSignupAnswer1(e.target.value)}
+                        className="w-full mt-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                    <div>
+                      <select
+                        value={signupQuestion2}
+                        onChange={(e) => setSignupQuestion2(e.target.value)}
+                        aria-label="Security Question 2"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold"
+                      >
+                        {SECURITY_QUESTIONS.map((q) => (
+                          <option key={q} value={q}>
+                            {q}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Answer 2 (optional)"
+                        value={signupAnswer2}
+                        onChange={(e) => setSignupAnswer2(e.target.value)}
+                        className="w-full mt-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
 
@@ -2109,6 +2841,131 @@ export default function MyOfizoApp() {
             </button>
           </form>
         </div>
+
+        {showForgotPasswordModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
+            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 className="font-black text-base">Reset Password</h3>
+                <button
+                  type="button"
+                  onClick={() => dismissTopNav('forgotPassword')}
+                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+                >
+                  {t('close')}
+                </button>
+              </div>
+
+              {forgotStep === 'lookup' ? (
+                <form onSubmit={handleLookupForgotQuestions} className="space-y-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Enter your registered mobile number to load your two saved security questions.
+                  </p>
+                  <div className="flex gap-2">
+                    <select
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      aria-label="Country Code"
+                      className="max-w-[135px] px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold"
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.code} value={c.dial}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      value={forgotPhone}
+                      onChange={(e) => setForgotPhone(e.target.value)}
+                      placeholder="9876543210"
+                      required
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                    />
+                  </div>
+                  {forgotErrorMsg && <p className="text-xs text-rose-500 font-semibold">{forgotErrorMsg}</p>}
+                  <button
+                    type="submit"
+                    className="w-full py-3 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
+                  >
+                    Continue
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleResetPasswordWithQuestions} className="space-y-3">
+                  <div>
+                    <p className="text-xs font-extrabold">{forgotQ1}</p>
+                    <input
+                      type="text"
+                      value={forgotA1}
+                      onChange={(e) => setForgotA1(e.target.value)}
+                      placeholder="Answer for Question 1"
+                      required
+                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-extrabold">{forgotQ2}</p>
+                    <input
+                      type="text"
+                      value={forgotA2}
+                      onChange={(e) => setForgotA2(e.target.value)}
+                      placeholder="Answer for Question 2"
+                      required
+                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold mb-1">New Password</label>
+                    <input
+                      type="password"
+                      value={newResetPassword}
+                      onChange={(e) => setNewResetPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold mb-1">Confirm New Password</label>
+                    <input
+                      type="password"
+                      value={confirmResetPassword}
+                      onChange={(e) => setConfirmResetPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                    />
+                  </div>
+
+                  {forgotErrorMsg && <p className="text-xs text-rose-500 font-semibold">{forgotErrorMsg}</p>}
+                  {forgotStatusMsg && <p className="text-xs text-emerald-600 font-bold">{forgotStatusMsg}</p>}
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setForgotStep('lookup')}
+                      className="px-3.5 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isResettingPassword}
+                      className="flex-1 py-3 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-xs"
+                    >
+                      {isResettingPassword ? 'Resetting...' : 'Reset Password'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+
         {renderLanguageModal()}
       </div>
     );
@@ -2267,28 +3124,29 @@ export default function MyOfizoApp() {
           </div>
         ) : profileSubView === 'hub' ? (
           <div className="max-w-md mx-auto space-y-4">
+            {/* Three-dots / Menu Hub: removed "You" between avatar & Change Language, and removed Profile & Rating */}
             <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm relative">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowPhotoMenu((prev) => !prev)}
-                  className="w-12 h-12 rounded-full border-2 border-blue-600 dark:border-sky-400 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0"
-                  aria-label="Profile picture options"
-                >
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt={fullName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-base font-black text-blue-600 dark:text-sky-400">
-                      {fullName?.[0]?.toUpperCase() || 'P'}
-                    </span>
-                  )}
-                </button>
-                <span className="text-lg font-black">{t('you')}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowPhotoMenu((prev) => !prev)}
+                className="w-12 h-12 rounded-full border-2 border-blue-600 dark:border-sky-400 bg-slate-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden shrink-0"
+                aria-label="Profile picture options"
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={fullName} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-base font-black text-blue-600 dark:text-sky-400">
+                    {fullName?.[0]?.toUpperCase() || 'P'}
+                  </span>
+                )}
+              </button>
 
               <button
                 type="button"
-                onClick={() => setShowLanguagePicker(true)}
+                onClick={() => {
+                  setShowLanguagePicker(true);
+                  pushNavOverlay('languagePicker');
+                }}
                 className="px-3.5 py-2 rounded-full bg-[#F2F5F9] dark:bg-slate-800 border border-amber-400/60 text-xs font-extrabold flex items-center gap-1.5"
               >
                 <span>A/अ</span>
@@ -2328,57 +3186,13 @@ export default function MyOfizoApp() {
               )}
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  syncProfileFormState(profile, session.user);
-                  setIsEditingDetails(false);
-                  setHasProfileChanges(false);
-                  setProfileSubView('details');
-                }}
-                className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="w-9 h-9 rounded-full bg-[#F2F5F9] dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
-                    {fullName?.[0]?.toUpperCase() || 'U'}
-                  </div>
-                  <div>
-                    <p className="font-extrabold text-sm">{profile?.full_name || fullName}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-slate-400 font-bold text-base">&gt;</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setProfileSubView('rating')}
-                className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
-              >
-                <div className="flex items-center gap-3.5">
-                  <span className="text-amber-400 text-lg leading-none">★</span>
-                  <span className="font-extrabold text-sm">{currentRating} {t('myRating')}</span>
-                </div>
-                <span className="text-slate-400 font-bold text-base">&gt;</span>
-              </button>
-            </div>
-
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden text-sm font-bold">
               <button
                 type="button"
-                onClick={() => setShowRegisterWorkCard(true)}
-                className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
-              >
-                <span>{t('registerWorkCard')}</span>
-                <span className="text-slate-400">&gt;</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveMenuModal('settings')}
+                onClick={() => {
+                  setActiveMenuModal('settings');
+                  pushNavOverlay('menuModal', 'settings');
+                }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 <span>{t('settings')}</span>
@@ -2387,7 +3201,26 @@ export default function MyOfizoApp() {
 
               <button
                 type="button"
-                onClick={() => setActiveMenuModal('privacy')}
+                onClick={openSecuritySetupModal}
+                className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
+              >
+                <div className="flex items-center gap-2">
+                  <span>Set Questions to Reset Your Password</span>
+                  {!hasSecurityQuestionsSet && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">
+                      Pending
+                    </span>
+                  )}
+                </div>
+                <span className="text-slate-400">&gt;</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuModal('privacy');
+                  pushNavOverlay('menuModal', 'privacy');
+                }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 <span>{t('privacySecurity')}</span>
@@ -2396,7 +3229,10 @@ export default function MyOfizoApp() {
 
               <button
                 type="button"
-                onClick={() => setActiveMenuModal('refer')}
+                onClick={() => {
+                  setActiveMenuModal('refer');
+                  pushNavOverlay('menuModal', 'refer');
+                }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 <span>{t('refer')}</span>
@@ -2405,7 +3241,10 @@ export default function MyOfizoApp() {
 
               <button
                 type="button"
-                onClick={() => setActiveMenuModal('about')}
+                onClick={() => {
+                  setActiveMenuModal('about');
+                  pushNavOverlay('menuModal', 'about');
+                }}
                 className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60"
               >
                 <span>{t('aboutUs')}</span>
@@ -2427,7 +3266,7 @@ export default function MyOfizoApp() {
 
             <button
               type="button"
-              onClick={() => setShowProfileScreen(false)}
+              onClick={() => dismissTopNav('profile')}
               className="w-full py-3 rounded-2xl bg-[#EEF2F6] dark:bg-slate-800 text-xs font-extrabold"
             >
               ← Back to {t('home')}
@@ -2453,6 +3292,29 @@ export default function MyOfizoApp() {
                 Average rating from completed work & hirers
               </p>
             </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/60 space-y-1">
+                <p className="font-black text-slate-900 dark:text-white">How Your Rating Is Calculated</p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Your rating reflects the average star feedback received after completed gigs and job orders, factoring in punctuality, quality of work/clarity of instructions, and smooth completion.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/60 space-y-1">
+                <p className="font-black text-slate-900 dark:text-white">Why It Matters</p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  A higher rating builds trust with nearby hirers and workers, boosts your visibility in local searches, and helps you get accepted or hired faster.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/60 space-y-1">
+                <p className="font-black text-slate-900 dark:text-white">How to Improve Your Rating</p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Arrive on time at the work location, confirm gig details and duration upfront, communicate clearly in chat, finish tasks reliably, and avoid last-minute cancellations.
+                </p>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="max-w-md mx-auto bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
@@ -2475,7 +3337,10 @@ export default function MyOfizoApp() {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveMenuModal('about')}
+                onClick={() => {
+                  setActiveMenuModal('about');
+                  pushNavOverlay('menuModal', 'about');
+                }}
                 className="px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-bold"
               >
                 Help
@@ -2494,7 +3359,9 @@ export default function MyOfizoApp() {
                 <div className="py-3 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Phone Number</p>
-                    <p className="font-bold">{profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}</p>
+                    <p className="font-bold">
+                      {formatDisplayPhone(profile?.phone || normalizePhoneWithCode(countryCode, profilePhone))}
+                    </p>
                   </div>
                 </div>
 
@@ -2538,7 +3405,7 @@ export default function MyOfizoApp() {
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Emergency Contact</p>
                     {profile?.emergency_contact || emergencyContact ? (
-                      <p className="font-bold">{profile?.emergency_contact || emergencyContact}</p>
+                      <p className="font-bold">{formatDisplayPhone(profile?.emergency_contact || emergencyContact)}</p>
                     ) : (
                       <p className="text-xs font-bold text-rose-600">Required</p>
                     )}
@@ -2667,7 +3534,7 @@ export default function MyOfizoApp() {
                       setEmergencyContact(e.target.value);
                       setHasProfileChanges(true);
                     }}
-                    placeholder="+91 9876543210"
+                    placeholder="9876543210"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
                   />
                 </div>
@@ -2730,7 +3597,7 @@ export default function MyOfizoApp() {
                 <h3 className="font-black text-base">{t('registerWorkCard')}</h3>
                 <button
                   type="button"
-                  onClick={() => setShowRegisterWorkCard(false)}
+                  onClick={() => dismissTopNav('registerWorkCard')}
                   className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
                 >
                   {t('close')}
@@ -2739,16 +3606,138 @@ export default function MyOfizoApp() {
               <RegisterProviderForm
                 onSuccess={() => {
                   setProviderRefreshKey((prev) => prev + 1);
-                  setShowRegisterWorkCard(false);
+                  dismissTopNav('registerWorkCard');
                 }}
               />
             </div>
           </div>
         )}
 
+        {renderSecuritySetupModal()}
+
         <MenuModal
           activeModal={activeMenuModal}
-          onClose={() => setActiveMenuModal(null)}
+          onClose={() => dismissTopNav('menuModal')}
+          profile={profile}
+          onUpdateProfile={handleUpdateProfileField}
+          activeLanguage={appLanguage}
+          onChangeLanguage={handleSelectLanguage}
+        />
+        {renderLanguageModal()}
+      </div>
+    );
+  }
+
+  // Dedicated "You" tab view: starts directly with Profile (slightly larger avatar), no duplicate top block, no Work Card / Settings / Privacy here
+  if (activeBottomTab === 'you') {
+    return (
+      <div className="min-h-screen bg-[#F6F8FB] dark:bg-slate-950 text-slate-900 dark:text-white pb-24 p-5">
+        {showPermissions && <PermissionsModal onComplete={() => setShowPermissions(false)} />}
+
+        <div className="max-w-md mx-auto space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                syncProfileFormState(profile, session.user);
+                setIsEditingDetails(false);
+                setHasProfileChanges(false);
+                setProfileSubView('details');
+                setShowProfileScreen(true);
+                pushNavOverlay('profile', 'details');
+              }}
+              className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-full bg-[#F2F5F9] dark:bg-slate-800 border border-blue-500/30 flex items-center justify-center text-slate-700 dark:text-slate-200 font-black text-base overflow-hidden shrink-0">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={fullName || 'Profile'} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{(fullName || profile?.full_name || 'U')[0]?.toUpperCase()}</span>
+                  )}
+                </div>
+                <div>
+                  <p className="font-extrabold text-sm">{profile?.full_name || fullName || 'Profile'}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {formatDisplayPhone(profile?.phone || normalizePhoneWithCode(countryCode, profilePhone))}
+                  </p>
+                </div>
+              </div>
+              <span className="text-slate-400 font-bold text-base">&gt;</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setProfileSubView('rating');
+                setShowProfileScreen(true);
+                pushNavOverlay('profile', 'rating');
+              }}
+              className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition"
+            >
+              <div className="flex items-center gap-3.5">
+                <span className="text-amber-400 text-lg leading-none">★</span>
+                <span className="font-extrabold text-sm">
+                  {currentRating} {t('myRating')}
+                </span>
+              </div>
+              <span className="text-slate-400 font-bold text-base">&gt;</span>
+            </button>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Bottom Navigation"
+          className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-lg"
+        >
+          <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveBottomTab('home')}
+              className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
+            >
+              <span>{t('home')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveBottomTab('your-jobs')}
+              className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
+            >
+              <span>{t('yourJobs')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                markMessagesAsSeen();
+                setActiveBottomTab('connect');
+              }}
+              className="relative py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
+            >
+              <span className="relative">
+                {t('connect')}
+                {unreadMessagesCount > 0 && (
+                  <span className="ml-1 inline-flex min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black items-center justify-center tabular-nums">
+                    {unreadMessagesCount}
+                  </span>
+                )}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveBottomTab('you')}
+              className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 transition"
+            >
+              <span>{t('you')}</span>
+            </button>
+          </div>
+        </nav>
+
+        <MenuModal
+          activeModal={activeMenuModal}
+          onClose={() => dismissTopNav('menuModal')}
           profile={profile}
           onUpdateProfile={handleUpdateProfileField}
           activeLanguage={appLanguage}
@@ -2796,6 +3785,7 @@ export default function MyOfizoApp() {
               onClick={() => {
                 setSelectedNotification(null);
                 setShowNotificationsModal(true);
+                pushNavOverlay('notifications');
                 markNotificationsSeen(notificationsList.map((n) => n.id));
               }}
               aria-label="Notifications"
@@ -2819,11 +3809,50 @@ export default function MyOfizoApp() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+        {session?.user?.id && !hasSecurityQuestionsSet && !dismissedSecurityReminder && (
+          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-xs font-black text-amber-900 dark:text-amber-200">
+                Set Password-Reset Security Questions
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                Add two security questions so you can recover your password without OTP.
+              </p>
+              <button
+                type="button"
+                onClick={openSecuritySetupModal}
+                className="mt-1 px-3 py-1 rounded-xl bg-amber-600 text-white text-[11px] font-extrabold"
+              >
+                Set Now in Settings
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDismissedSecurityReminder(true);
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem(SECURITY_REMINDER_DISMISSED_KEY, '1');
+                }
+              }}
+              aria-label="Dismiss security reminder"
+              className="text-xs font-bold text-amber-700 dark:text-amber-300 px-2 py-0.5"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {activeBottomTab === 'home' && activeMode === 'post' && (
           <div className="space-y-4">
             <button
               type="button"
-              onClick={() => setShowPostForm((prev) => !prev)}
+              onClick={() => {
+                setShowPostForm((prev) => {
+                  const next = !prev;
+                  if (next) pushNavOverlay('postForm');
+                  return next;
+                });
+              }}
               className="w-full py-4 rounded-2xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 font-black text-sm shadow-sm"
             >
               {showPostForm ? t('closePostForm') : t('postNewJob')}
@@ -2915,6 +3944,7 @@ export default function MyOfizoApp() {
                         phone: provider.phone,
                       });
                       setShowMessagesModal(true);
+                      pushNavOverlay('messages', String(provider.id));
                     }}
                   />
                 </div>
@@ -2926,28 +3956,49 @@ export default function MyOfizoApp() {
                 onSubmit={handleCreateJob}
                 className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/70 dark:border-slate-800 space-y-3"
               >
-                <h3 className="font-extrabold text-base">Create Daily Job Order</h3>
+                <h3 className="font-extrabold text-base">Post Your Gig</h3>
 
-                <div>
-                  <label className="block text-xs font-bold mb-1">Job Type (Select or Type Custom)</label>
-                  <select
-                    value={jobType}
-                    onChange={(e) => setJobType(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm mb-2"
-                  >
-                    {JOB_TYPES.map((jt) => (
-                      <option key={jt} value={jt}>
-                        {jt}
-                      </option>
-                    ))}
-                  </select>
+                <div className="relative">
+                  <label htmlFor="gig-type-combobox" className="block text-xs font-bold mb-1">
+                    Job / Help Type (Select from suggestions or type any role)
+                  </label>
                   <input
+                    id="gig-type-combobox"
                     type="text"
-                    placeholder="Or type custom job role..."
-                    value={customJobType}
-                    onChange={(e) => setCustomJobType(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                    required
+                    autoComplete="off"
+                    placeholder="Type or tap to pick job/help type (e.g., Electrician, Helper, Driver...)"
+                    value={jobTypeInput}
+                    onFocus={() => setShowJobTypeSuggestions(true)}
+                    onBlur={() => {
+                      window.setTimeout(() => setShowJobTypeSuggestions(false), 180);
+                    }}
+                    onChange={(e) => {
+                      setJobTypeInput(e.target.value);
+                      setShowJobTypeSuggestions(true);
+                    }}
+                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-blue-600 dark:focus:border-sky-400"
                   />
+
+                  {showJobTypeSuggestions && filteredJobTypeSuggestions.length > 0 && (
+                    <div className="mt-1.5 max-h-48 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg divide-y divide-slate-100 dark:divide-slate-700/70 z-20">
+                      {filteredJobTypeSuggestions.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setJobTypeInput(suggestion);
+                            setShowJobTypeSuggestions(false);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-blue-50 dark:hover:bg-slate-700 transition flex items-center justify-between"
+                        >
+                          <span>{suggestion}</span>
+                          <span className="text-[10px] text-slate-400">Select</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -2977,7 +4028,7 @@ export default function MyOfizoApp() {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-xs font-bold mb-1">Date</label>
+                    <label className="block text-xs font-bold mb-1">Date of Work</label>
                     <input
                       type="date"
                       value={workDate}
@@ -2987,7 +4038,7 @@ export default function MyOfizoApp() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Time</label>
+                    <label className="block text-xs font-bold mb-1">Time of Work</label>
                     <input
                       type="time"
                       value={workTime}
@@ -2997,10 +4048,11 @@ export default function MyOfizoApp() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Hours</label>
+                    <label className="block text-xs font-bold mb-1">Duration of Work (Hrs)</label>
                     <input
                       type="number"
                       step="0.5"
+                      min="0.5"
                       value={durationHours}
                       onChange={(e) => setDurationHours(e.target.value)}
                       required
@@ -3047,7 +4099,7 @@ export default function MyOfizoApp() {
                   type="submit"
                   className="w-full py-3.5 rounded-2xl bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 font-extrabold text-sm"
                 >
-                  Publish Job Now
+                  Publish Gig Now
                 </button>
               </form>
             )}
@@ -3068,7 +4120,7 @@ export default function MyOfizoApp() {
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
-                        <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
+                        <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
                       </div>
                       {isConnected ? (
                         <span className="text-xs font-bold text-emerald-600">Connected</span>
@@ -3104,6 +4156,7 @@ export default function MyOfizoApp() {
                 setSelectedChatUser(targetUser);
                 if (prefill) setChatText(prefill);
                 setShowMessagesModal(true);
+                pushNavOverlay('messages', String(targetUser.id));
               }}
             />
 
@@ -3125,7 +4178,10 @@ export default function MyOfizoApp() {
                     scheduledWorkerApps.map((app) => (
                       <div
                         key={app.id}
-                        onClick={() => setSelectedAppliedApp(app)}
+                        onClick={() => {
+                          setSelectedAppliedApp(app);
+                          pushNavOverlay('appliedApp', String(app.id));
+                        }}
                         className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition"
                       >
                         <div className="flex items-center justify-between">
@@ -3189,7 +4245,10 @@ export default function MyOfizoApp() {
                   {sortedAvailableJobs.map((job: any) => (
                     <div
                       key={job.id}
-                      onClick={() => setSelectedAvailableJob(job)}
+                      onClick={() => {
+                        setSelectedAvailableJob(job);
+                        pushNavOverlay('availableJob', String(job.id));
+                      }}
                       className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -3261,6 +4320,7 @@ export default function MyOfizoApp() {
                       setEditJobPay(String(job.pay_per_person || 0));
                       setEditJobPeople(String(job.people_needed || 1));
                       setEditJobDesc(job.description || '');
+                      pushNavOverlay('postedJob', String(job.id));
                     }}
                     className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition space-y-1"
                   >
@@ -3299,7 +4359,10 @@ export default function MyOfizoApp() {
                 yourJobsSplit.historyJobs.map((item: any) => (
                   <div
                     key={`${item.id}-${item.display_status}`}
-                    onClick={() => setSelectedHistoryItem(item)}
+                    onClick={() => {
+                      setSelectedHistoryItem(item);
+                      pushNavOverlay('historyItem', `${item.id}-${item.display_status}`);
+                    }}
                     className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 cursor-pointer hover:ring-1 hover:ring-blue-500 transition flex items-center justify-between gap-3"
                   >
                     <div className="space-y-1 min-w-0">
@@ -3337,22 +4400,16 @@ export default function MyOfizoApp() {
           <div className="space-y-4">
             <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  {t('yourUsernameName')}
-                </p>
                 <p className="text-base font-black">
-                  @{profile?.username || (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')} •{' '}
-                  {profile?.full_name || 'Member'}
+                  @{profile?.username || (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')}
                 </p>
               </div>
 
               <div>
-                <label htmlFor="connect-search" className="block text-xs font-extrabold mb-1">
-                  {t('searchPeopleLabel')}
-                </label>
                 <input
                   id="connect-search"
                   type="text"
+                  aria-label={t('searchPeopleLabel')}
                   value={connectSearchQuery}
                   onChange={(e) => setConnectSearchQuery(e.target.value)}
                   placeholder={t('searchPeoplePlaceholder')}
@@ -3382,7 +4439,7 @@ export default function MyOfizoApp() {
                         >
                           <div>
                             <p className="text-xs font-extrabold">{person.full_name || 'User'}</p>
-                            <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
+                            <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -3391,6 +4448,7 @@ export default function MyOfizoApp() {
                                 markMessagesAsSeen(String(person.id));
                                 setSelectedChatUser(person);
                                 setShowMessagesModal(true);
+                                pushNavOverlay('messages', String(person.id));
                               }}
                               className="px-2.5 py-1.5 rounded-xl bg-[#EEF2F6] dark:bg-slate-800 text-xs font-bold"
                             >
@@ -3415,83 +4473,122 @@ export default function MyOfizoApp() {
               )}
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-black">{t('messageCentre')}</h3>
-                  {unreadMessagesCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[11px] font-black tabular-nums">
-                      {unreadMessagesCount}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
+            {(() => {
+              const partnersMap = new Map<string, { partner: any; lastTime: number; unread: number }>();
+              const seenSet = new Set(seenMessageIds);
+
+              messages.forEach((m: any) => {
+                const otherId =
+                  m.sender_id === session.user.id ? String(m.receiver_id) : String(m.sender_id);
+                if (!otherId || otherId === session.user.id) return;
+                const found = people.find((p) => String(p.id) === otherId);
+                const partnerObj = found || {
+                  id: otherId,
+                  full_name: `User (${otherId.slice(0, 6)})`,
+                };
+                const ts = m.created_at ? new Date(m.created_at).getTime() : 0;
+                const isIncomingUnread =
+                  String(m.receiver_id) === String(session.user.id) && !seenSet.has(String(m.id));
+
+                const existing = partnersMap.get(otherId);
+                if (!existing) {
+                  partnersMap.set(otherId, {
+                    partner: partnerObj,
+                    lastTime: ts,
+                    unread: isIncomingUnread ? 1 : 0,
+                  });
+                } else {
+                  if (ts > existing.lastTime) existing.lastTime = ts;
+                  if (isIncomingUnread) existing.unread += 1;
+                }
+              });
+
+              people
+                .filter(
+                  (p) =>
+                    String(p.id) !== String(session.user.id) &&
+                    connectedIds.has(p.id) &&
+                    p.allow_messages !== false
+                )
+                .forEach((p) => {
+                  const key = String(p.id);
+                  if (!partnersMap.has(key)) {
+                    partnersMap.set(key, { partner: p, lastTime: 0, unread: 0 });
+                  }
+                });
+
+              const sortedEntries = Array.from(partnersMap.values()).sort(
+                (a, b) => b.lastTime - a.lastTime
+              );
+              const topThree = sortedEntries.slice(0, 3);
+              const extraCount = Math.max(0, sortedEntries.length - 3);
+
+              return (
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     markMessagesAsSeen();
                     setShowMessagesModal(true);
+                    pushNavOverlay('messages', 'all');
                   }}
-                  className="text-xs font-extrabold text-blue-600 dark:text-sky-400"
-                >
-                  {t('openFullScreen')}
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {(() => {
-                  const partnersMap = new Map<string, any>();
-                  people
-                    .filter(
-                      (p) =>
-                        String(p.id) !== String(session.user.id) &&
-                        connectedIds.has(p.id) &&
-                        p.allow_messages !== false
-                    )
-                    .forEach((p) => partnersMap.set(String(p.id), p));
-                  messages.forEach((m: any) => {
-                    const otherId =
-                      m.sender_id === session.user.id ? String(m.receiver_id) : String(m.sender_id);
-                    if (!otherId || otherId === session.user.id) return;
-                    if (!partnersMap.has(otherId)) {
-                      const found = people.find((p) => String(p.id) === otherId);
-                      partnersMap.set(
-                        otherId,
-                        found || { id: otherId, full_name: `User (${otherId.slice(0, 6)})` }
-                      );
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      markMessagesAsSeen();
+                      setShowMessagesModal(true);
+                      pushNavOverlay('messages', 'all');
                     }
-                  });
-                  const list = Array.from(partnersMap.values());
-                  if (list.length === 0) {
-                    return <p className="text-xs text-slate-500">{t('noMessagesYet')}</p>;
-                  }
-                  return list.map((p) => {
-                    const userUnread = getUnreadForUser(String(p.id));
-                    return (
-                      <button
-                        key={String(p.id)}
-                        type="button"
-                        onClick={() => {
-                          markMessagesAsSeen(String(p.id));
-                          setSelectedChatUser(p);
-                          setShowMessagesModal(true);
-                        }}
-                        className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 text-left hover:ring-1 hover:ring-blue-500 transition"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-extrabold">{p.full_name}</span>
-                          {userUnread > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black tabular-nums">
-                              {userUnread}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
-                      </button>
-                    );
-                  });
-                })()}
-              </div>
-            </div>
+                  }}
+                  className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3 cursor-pointer hover:border-blue-400 dark:hover:border-sky-500/60 transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-black">{t('messageCentre')}</h3>
+                      {unreadMessagesCount > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[11px] font-black tabular-nums">
+                          {unreadMessagesCount}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs font-bold text-blue-600 dark:text-sky-400">
+                      {extraCount > 0 ? `+${extraCount} more` : 'View all >'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {topThree.length === 0 ? (
+                      <p className="text-xs text-slate-500">{t('noMessagesYet')}</p>
+                    ) : (
+                      topThree.map(({ partner: p, unread: userUnread }) => (
+                        <button
+                          key={String(p.id)}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markMessagesAsSeen(String(p.id));
+                            setSelectedChatUser(p);
+                            setShowMessagesModal(true);
+                            pushNavOverlay('messages', String(p.id));
+                          }}
+                          className="w-full flex items-center justify-between p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 text-left hover:ring-1 hover:ring-blue-500 transition"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-extrabold">{p.full_name}</span>
+                            {userUnread > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-black tabular-nums">
+                                {userUnread}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <h3 className="text-sm font-black">{t('suggestions')}</h3>
@@ -3509,7 +4606,7 @@ export default function MyOfizoApp() {
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
-                        <p className="text-[11px] text-slate-500">{person.phone || ''}</p>
+                        <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
                       </div>
                       {isConnected ? (
                         <span className="text-xs font-bold text-emerald-600">Connected</span>
@@ -3584,7 +4681,7 @@ export default function MyOfizoApp() {
 
           <button
             type="button"
-            onClick={openProfileHub}
+            onClick={() => setActiveBottomTab('you')}
             className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
           >
             <span>{t('you')}</span>
@@ -3602,7 +4699,7 @@ export default function MyOfizoApp() {
                 onClick={() => {
                   markNotificationsSeen(notificationsList.map((n) => n.id));
                   setSelectedNotification(null);
-                  setShowNotificationsModal(false);
+                  dismissTopNav('notifications');
                 }}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
@@ -3636,7 +4733,19 @@ export default function MyOfizoApp() {
                       </button>
 
                       {isPicked && (
-                        <div className="flex justify-end">
+                        <div className="flex justify-end gap-2">
+                          {notif.action && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                dismissTopNav('notifications');
+                                notif.action?.();
+                              }}
+                              className="px-3 py-1.5 rounded-xl bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-extrabold"
+                            >
+                              Set Now
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -3690,7 +4799,7 @@ export default function MyOfizoApp() {
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-bold mb-1">Date</label>
+                <label className="block text-xs font-bold mb-1">Date of Work</label>
                 <input
                   type="date"
                   value={editJobDate}
@@ -3699,7 +4808,7 @@ export default function MyOfizoApp() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">Time</label>
+                <label className="block text-xs font-bold mb-1">Time of Work</label>
                 <input
                   type="time"
                   value={editJobTime}
@@ -3761,7 +4870,7 @@ export default function MyOfizoApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedPostedJob(null)}
+                onClick={() => dismissTopNav('postedJob')}
                 className="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
@@ -3778,7 +4887,7 @@ export default function MyOfizoApp() {
               <h3 className="font-black text-lg">{selectedHistoryItem.job_type}</h3>
               <button
                 type="button"
-                onClick={() => setSelectedHistoryItem(null)}
+                onClick={() => dismissTopNav('historyItem')}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
@@ -3787,8 +4896,8 @@ export default function MyOfizoApp() {
 
             <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
               <p><strong>Status:</strong> {selectedHistoryItem.display_status}</p>
-              <p><strong>Date:</strong> {selectedHistoryItem.work_date || 'N/A'}</p>
-              <p><strong>Time:</strong> {selectedHistoryItem.work_time || 'N/A'}</p>
+              <p><strong>Date of Work:</strong> {selectedHistoryItem.work_date || 'N/A'}</p>
+              <p><strong>Time of Work:</strong> {selectedHistoryItem.work_time || 'N/A'}</p>
               <p><strong>Place:</strong> {selectedHistoryItem.location_name || 'N/A'}</p>
               <p><strong>Hirer / Worker:</strong> {selectedHistoryItem.counterparty_name || selectedHistoryItem.worker_name || 'N/A'}</p>
               <p><strong>Pay:</strong> ₹{selectedHistoryItem.paid_amount ?? selectedHistoryItem.pay_per_person ?? 0}</p>
@@ -3817,7 +4926,7 @@ export default function MyOfizoApp() {
               <h3 className="font-black text-lg">{selectedAvailableJob.job_type}</h3>
               <button
                 type="button"
-                onClick={() => setSelectedAvailableJob(null)}
+                onClick={() => dismissTopNav('availableJob')}
                 className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
@@ -3828,7 +4937,7 @@ export default function MyOfizoApp() {
               <p><strong>Sender:</strong> {selectedAvailableJob.profiles?.full_name || 'Hirer'}</p>
               <p><strong>Distance:</strong> {selectedAvailableJob.computed_distance_km} km from you</p>
               <p><strong>Place:</strong> {selectedAvailableJob.location_name || 'Nearby Area'}</p>
-              <p><strong>Date & Time:</strong> {selectedAvailableJob.work_date || 'N/A'} at {selectedAvailableJob.work_time || 'N/A'}</p>
+              <p><strong>Date & Time of Work:</strong> {selectedAvailableJob.work_date || 'N/A'} at {selectedAvailableJob.work_time || 'N/A'}</p>
               <p><strong>Pay:</strong> ₹{selectedAvailableJob.pay_per_person || 0}</p>
               <p><strong>People Needed:</strong> {selectedAvailableJob.people_needed || 1}</p>
               <p><strong>Description:</strong> {selectedAvailableJob.description || 'No description'}</p>
@@ -3856,7 +4965,7 @@ export default function MyOfizoApp() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedAvailableJob(null)}
+                  onClick={() => dismissTopNav('availableJob')}
                   className="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
                 >
                   Reject
@@ -3875,9 +4984,9 @@ export default function MyOfizoApp() {
               <p><strong>Pay:</strong> ₹{selectedAppliedApp.jobs?.pay_per_person}</p>
               <p><strong>Location:</strong> {selectedAppliedApp.jobs?.location_name}</p>
               <p><strong>Number of People:</strong> {selectedAppliedApp.jobs?.people_needed}</p>
-              <p><strong>Date & Time:</strong> {selectedAppliedApp.jobs?.work_date} at {selectedAppliedApp.jobs?.work_time}</p>
+              <p><strong>Date & Time of Work:</strong> {selectedAppliedApp.jobs?.work_date} at {selectedAppliedApp.jobs?.work_time}</p>
               <p><strong>Hirer Name:</strong> {selectedAppliedApp.jobs?.profiles?.full_name}</p>
-              <p><strong>Hirer Contact:</strong> {selectedAppliedApp.jobs?.profiles?.phone}</p>
+              <p><strong>Hirer Contact:</strong> {formatDisplayPhone(selectedAppliedApp.jobs?.profiles?.phone)}</p>
             </div>
 
             {buildGoogleMapsDirectionsUrl(selectedAppliedApp.jobs) && (
@@ -3911,7 +5020,7 @@ export default function MyOfizoApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedAppliedApp(null)}
+                onClick={() => dismissTopNav('appliedApp')}
                 className="px-3 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
@@ -3966,7 +5075,7 @@ export default function MyOfizoApp() {
                 ) : (
                   <div className="w-48 h-48 mx-auto rounded-xl bg-white text-slate-900 flex flex-col items-center justify-center p-3 text-xs font-bold">
                     <span>UPI / Bank QR</span>
-                    <span className="text-[11px] text-slate-500 mt-1">{profile?.phone}</span>
+                    <span className="text-[11px] text-slate-500 mt-1">{formatDisplayPhone(profile?.phone)}</span>
                   </div>
                 )}
               </div>
@@ -4039,8 +5148,7 @@ export default function MyOfizoApp() {
                 type="button"
                 onClick={() => {
                   markMessagesAsSeen();
-                  setShowMessagesModal(false);
-                  setSelectedChatUser(null);
+                  dismissTopNav('messages');
                 }}
                 className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800"
               >
@@ -4203,9 +5311,11 @@ export default function MyOfizoApp() {
         </div>
       )}
 
+      {renderSecuritySetupModal()}
+
       <MenuModal
         activeModal={activeMenuModal}
-        onClose={() => setActiveMenuModal(null)}
+        onClose={() => dismissTopNav('menuModal')}
         profile={profile}
         onUpdateProfile={handleUpdateProfileField}
         activeLanguage={appLanguage}

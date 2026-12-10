@@ -98,45 +98,50 @@ export default function FirstTimeOnboarding({
 
   if (!isOpen) return null;
 
-  const saveBasicProfileToDb = async () => {
+  const upsertProfile = async (extraFields: Record<string, any> = {}) => {
+    if (!userId) return { ok: true };
+    const cleanName = fullName.trim();
+    const cleanPhone = phone.trim();
+
+    const payload: Record<string, any> = {
+      id: userId,
+      full_name: cleanName,
+      phone: cleanPhone,
+      ...(initialEmail ? { email: initialEmail } : {}),
+      ...extraFields,
+    };
+
+    const { error } = await supabase
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: true };
+  };
+
+  const handleProfileNext = async (e: React.FormEvent) => {
+    e.preventDefault();
     const cleanName = fullName.trim();
     const cleanPhone = phone.trim();
 
     if (!cleanName || !cleanPhone) {
       setFormError('Please enter both your Full Name and Mobile Number.');
-      return false;
+      return;
     }
 
     setFormError('');
     setSavingProfile(true);
     try {
-      if (userId) {
-        const { error } = await supabase
-          .from('profiles')
-          .upsert(
-            {
-              id: userId,
-              full_name: cleanName,
-              phone: cleanPhone,
-              email: initialEmail || undefined,
-            },
-            { onConflict: 'id' }
-          );
-        if (error) {
-          console.warn('Profile upsert note:', error.message);
-        }
+      const res = await upsertProfile();
+      if (!res.ok) {
+        setFormError(res.message || 'Could not save basic profile.');
+        return;
       }
-      return true;
+      setStep('permissions');
     } finally {
       setSavingProfile(false);
-    }
-  };
-
-  const handleProfileNext = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = await saveBasicProfileToDb();
-    if (ok) {
-      setStep('permissions');
     }
   };
 
@@ -184,19 +189,14 @@ export default function FirstTimeOnboarding({
       return;
     }
 
-    if (userId) {
-      await supabase
-        .from('profiles')
-        .upsert(
-          {
-            id: userId,
-            full_name: cleanName,
-            phone: cleanPhone,
-            role: 'hirer',
-            onboarding_completed: true,
-          },
-          { onConflict: 'id' }
-        );
+    setFormError('');
+    const res = await upsertProfile({
+      role: 'hirer',
+      onboarding_completed: true,
+    });
+    if (!res.ok) {
+      setFormError(res.message || 'Could not save role selection.');
+      return;
     }
 
     onCompleteHirer({ full_name: cleanName, phone: cleanPhone });
@@ -238,21 +238,17 @@ export default function FirstTimeOnboarding({
 
     try {
       if (userId) {
-        await supabase
-          .from('profiles')
-          .upsert(
-            {
-              id: userId,
-              full_name: cleanName,
-              phone: cleanPhone,
-              role: 'seeker',
-              primary_skill: cleanRole,
-              onboarding_completed: true,
-            },
-            { onConflict: 'id' }
-          );
+        const profRes = await upsertProfile({
+          role: 'seeker',
+          primary_skill: cleanRole,
+          onboarding_completed: true,
+        });
+        if (!profRes.ok) {
+          setFormError(profRes.message || 'Could not save profile.');
+          return;
+        }
 
-        await supabase
+        const { error: providerErr } = await supabase
           .from('service_providers')
           .upsert(
             {
@@ -265,14 +261,16 @@ export default function FirstTimeOnboarding({
             },
             { onConflict: 'user_id' }
           );
+
+        if (providerErr) {
+          console.warn('service_providers note:', providerErr.message);
+        }
       }
-    } catch {
-      // Fallback to local state if service_providers is unavailable
+
+      onCompleteSeeker({ full_name: cleanName, phone: cleanPhone }, cardPayload);
     } finally {
       setSavingCard(false);
     }
-
-    onCompleteSeeker({ full_name: cleanName, phone: cleanPhone }, cardPayload);
   };
 
   const stepIndex =

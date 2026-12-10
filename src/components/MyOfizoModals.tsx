@@ -141,14 +141,15 @@ export function MenuModal({
       : ['English', 'Hindi', 'Gujarati', 'Marathi', 'Tamil', 'Telugu', 'Bengali', 'Punjabi'];
 
   useEffect(() => {
-    const code: AppLanguage = activeLanguage || mapLanguageNameToCode(profile?.language);
+    const code: AppLanguage =
+      activeLanguage || mapLanguageNameToCode(profile?.preferred_language || profile?.language);
     if (profile?.language && languageOptions.includes(profile.language) && !activeLanguage) {
       setSelectedLangLabel(profile.language);
     } else {
       setSelectedLangLabel(mapCodeToLanguageLabel(code, languageOptions));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.language, activeLanguage]);
+  }, [profile?.language, profile?.preferred_language, activeLanguage]);
 
   if (!activeModal) return null;
 
@@ -197,7 +198,7 @@ export function MenuModal({
       window.localStorage.setItem('myofizo_app_language_v1', mappedCode);
     }
     try {
-      await onUpdateProfile({ language: selectedLabel });
+      await onUpdateProfile({ language: selectedLabel, preferred_language: mappedCode });
     } catch {
       // keep UI language updated even if profile column differs
     }

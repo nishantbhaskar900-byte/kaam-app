@@ -76,20 +76,25 @@ export default function ProviderSuggestions({
         if (error) throw error;
         if (active) {
           const rows = (data as any[]) || [];
-          const normalized: ServiceProvider[] = rows
-            .filter((row) => {
-              if (!currentUserId) return true;
-              const ownerId = String(row.user_id || row.id || '');
-              return ownerId !== String(currentUserId);
-            })
-            .map((row) => ({
+          const seenIds = new Set<string>();
+          const normalized: ServiceProvider[] = [];
+
+          for (const row of rows) {
+            const ownerId = String(row.user_id || row.id || '');
+            if (!ownerId) continue;
+            if (currentUserId && ownerId === String(currentUserId)) continue;
+            if (seenIds.has(ownerId)) continue;
+            seenIds.add(ownerId);
+
+            normalized.push({
               ...row,
-              id: row.user_id || row.id,
+              id: ownerId,
               full_name: row.full_name || row.name || 'Service Provider',
               category: row.category || row.service_type || 'General Work',
               area_name: row.area_name || row.area || 'Nearby Area',
               city: row.city || '',
-            }));
+            });
+          }
 
           setProviders(normalized);
         }
@@ -235,11 +240,12 @@ export default function ProviderSuggestions({
 
     try {
       if (currentUserId) {
+        const targetId = String(chatProvider.id);
         const { data, error } = await supabase
           .from('messages')
           .insert({
             sender_id: currentUserId,
-            receiver_id: String(chatProvider.id),
+            receiver_id: targetId,
             body: msgText,
           })
           .select()

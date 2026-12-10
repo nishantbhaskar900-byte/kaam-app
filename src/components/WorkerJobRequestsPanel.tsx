@@ -432,7 +432,7 @@ export default function WorkerJobRequestsPanel({
       onUpdated?.();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nowMs]);
+  }, [nowMs, requests, selectedRequest]);
 
   const handleAction = async (job: any, status: 'accepted' | 'rejected') => {
     const { error } = await supabase
@@ -536,6 +536,7 @@ export default function WorkerJobRequestsPanel({
 
       setStatusNote(tr('negotiationSentAlert'));
       setNegotiateMode(null);
+      setSelectedRequest(null);
       if (onOpenChat && selectedRequest.hirer_id) {
         onOpenChat(
           {
