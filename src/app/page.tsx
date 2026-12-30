@@ -545,6 +545,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'About Us',
     logout: 'Log Out',
     registerWorkCard: 'Register Work Card',
+    joinMyOfizo: 'Join MyOfizo',
+    joinMyOfizoSub: 'Register to work & get daily jobs',
     myRating: 'My Rating',
     theme: 'Theme',
   },
@@ -612,6 +614,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'हमारे बारे में',
     logout: 'लॉग आउट',
     registerWorkCard: 'वर्क कार्ड रजिस्टर करें',
+    joinMyOfizo: 'MyOfizo से जुड़ें',
+    joinMyOfizoSub: 'काम करने और रोज़ाना जॉब पाने के लिए रजिस्टर करें',
     myRating: 'मेरी रेटिंग',
     theme: 'थीम',
   },
@@ -679,6 +683,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'અમારા વિશે',
     logout: 'લોગ આઉટ',
     registerWorkCard: 'વર્ક કાર્ડ નોંધાવો',
+    joinMyOfizo: 'MyOfizo માં જોડાઓ',
+    joinMyOfizoSub: 'કામ કરવા અને દૈનિક નોકરી મેળવવા માટે રજિસ્ટર કરો',
     myRating: 'મારું રેટિંગ',
     theme: 'થીમ',
   },
@@ -746,6 +752,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'आमच्याबद्दल',
     logout: 'लॉग आउट',
     registerWorkCard: 'वर्क कार्ड नोंदणी',
+    joinMyOfizo: 'MyOfizo मध्ये सामील व्हा',
+    joinMyOfizoSub: 'काम करण्यासाठी आणि रोजची कामे मिळवण्यासाठी नोंदणी करा',
     myRating: 'माझे रेटिंग',
     theme: 'थीम',
   },
@@ -813,6 +821,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'எங்களைப் பற்றி',
     logout: 'வெளியேறு',
     registerWorkCard: 'பணி அட்டை பதிவு',
+    joinMyOfizo: 'MyOfizo இல் இணையுங்கள்',
+    joinMyOfizoSub: 'வேலை செய்யவும் தினசரி வேலை பெறவும் பதிவு செய்யுங்கள்',
     myRating: 'எனது மதிப்பீடு',
     theme: 'தீம்',
   },
@@ -880,6 +890,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'మా గురించి',
     logout: 'లాగ్ అవుట్',
     registerWorkCard: 'వర్క్ కార్డ్ నమోదు',
+    joinMyOfizo: 'MyOfizo లో చేరండి',
+    joinMyOfizoSub: 'పని చేయడానికి మరియు రోజువారీ ఉద్యోగాల కోసం నమోదు చేసుకోండి',
     myRating: 'నా రేటింగ్',
     theme: 'థీమ్',
   },
@@ -947,6 +959,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'আমাদের সম্পর্কে',
     logout: 'লগ আউট',
     registerWorkCard: 'ওয়ার্ক কার্ড নিবন্ধন',
+    joinMyOfizo: 'MyOfizo-এ যোগ দিন',
+    joinMyOfizoSub: 'কাজ করতে ও দৈনিক কাজ পেতে রেজিস্টার করুন',
     myRating: 'আমার রেটিং',
     theme: 'থিম',
   },
@@ -1014,6 +1028,8 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     aboutUs: 'ਸਾਡੇ ਬਾਰੇ',
     logout: 'ਲੌਗ ਆਊਟ',
     registerWorkCard: 'ਵਰਕ ਕਾਰਡ ਰਜਿਸਟਰ ਕਰੋ',
+    joinMyOfizo: 'MyOfizo ਨਾਲ ਜੁੜੋ',
+    joinMyOfizoSub: 'ਕੰਮ ਕਰਨ ਅਤੇ ਰੋਜ਼ਾਨਾ ਨੌਕਰੀਆਂ ਲਈ ਰਜਿਸਟਰ ਕਰੋ',
     myRating: 'ਮੇਰੀ ਰੇਟਿੰਗ',
     theme: 'ਥੀమ్',
   },
@@ -1594,7 +1610,7 @@ export default function MyOfizoApp() {
   );
 
   useEffect(() => {
-    if (activeBottomTab === 'connect' && session?.user?.id) {
+    if ((activeBottomTab as BottomTab) === 'connect' && session?.user?.id) {
       markMessagesAsSeen();
     }
   }, [activeBottomTab, session, markMessagesAsSeen]);
@@ -1686,13 +1702,11 @@ export default function MyOfizoApp() {
 
       if (prof?.role === 'hirer' && !isOnboardingDone) {
         setActiveMode('post');
-      } else if (prof?.role === 'seeker' && !isOnboardingDone) {
-        setActiveMode('find');
       }
 
       if (!isProfileComplete || !isOnboardingDone) {
         setShowProfileScreen(false);
-        setShowOnboarding(true);
+        setShowOnboarding(false);
       } else {
         setShowOnboarding(false);
         setShowProfileScreen(false);
@@ -3985,6 +3999,19 @@ export default function MyOfizoApp() {
               <button
                 type="button"
                 onClick={() => {
+                  setShowRegisterWorkCard(true);
+                  pushNavOverlay('registerWorkCard');
+                }}
+                className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-blue-50/70 dark:hover:bg-slate-800/60"
+              >
+                <span className="text-blue-600 dark:text-sky-400 font-extrabold">
+                  {t('joinMyOfizo')}
+                </span>
+                <span className="text-blue-600 dark:text-sky-400">&gt;</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setActiveMenuModal('settings');
                   pushNavOverlay('menuModal', 'settings');
                 }}
@@ -4411,7 +4438,7 @@ export default function MyOfizoApp() {
   }
 
   // Dedicated "You" tab view with Profile, My Rating, and Theme
-  if (activeBottomTab === 'you') {
+  if ((activeBottomTab as BottomTab) === 'you') {
     return (
       <div className={`min-h-screen ${activeThemeShellBgClass} text-slate-900 dark:text-white pb-24 p-5 relative`}>
         {selectedTheme === 'theme1_workflow' && <WorkFlowWatermarkLayer />}
@@ -4495,55 +4522,112 @@ export default function MyOfizoApp() {
           </div>
         </div>
 
-        <nav
-          aria-label="Bottom Navigation"
-          className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-lg"
-        >
-          <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
-            <button
-              type="button"
-              onClick={() => setActiveBottomTab('home')}
-              className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
-            >
-              <span>{t('home')}</span>
-            </button>
+              <nav
+        aria-label="Bottom Navigation"
+        className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-lg"
+      >
+        <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1 items-end">
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('home')}
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              (activeBottomTab as BottomTab) === 'home'
+                ? `${activeThemeAccentBtnClass}`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>{t('home')}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveBottomTab('your-jobs')}
-              className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
-            >
-              <span>{t('yourJobs')}</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('your-jobs')}
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              (activeBottomTab as BottomTab) === 'your-jobs'
+                ? `${activeThemeAccentBtnClass}`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>{t('yourJobs')}</span>
+          </button>
 
+          {/* Raised Center Mode Switch */}
+          <div className="flex flex-col items-center justify-center -mt-6">
             <button
               type="button"
-              onClick={() => {
-                markMessagesAsSeen();
-                setActiveBottomTab('connect');
-              }}
-              className="relative py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
+              onClick={handleToggleAppMode}
+              title="Tap to switch between Job Post and Job Find"
+              className={`w-12 h-12 rounded-2xl overflow-hidden shadow-lg ring-4 ring-[#F6F8FB] dark:ring-slate-950 hover:scale-105 active:scale-95 transition ${activeThemeAccentBtnClass}`}
             >
-              <span className="relative">
-                {t('connect')}
-                {unreadMessagesCount > 0 && (
-                  <span className="ml-1 inline-flex min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black items-center justify-center tabular-nums">
-                    {unreadMessagesCount}
-                  </span>
-                )}
-              </span>
+              <img
+                src="/MyOfizo-logo.png"
+                alt="Switch Mode"
+                className="w-full h-full object-cover"
+              />
             </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveBottomTab('you')}
-              className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${activeThemeAccentBtnClass}`}
-            >
-              <span>{t('you')}</span>
-            </button>
+            <span className="mt-0.5 text-[10px] font-extrabold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              {activeMode === 'post' ? t('jobPost') : t('jobFind')}
+            </span>
           </div>
-        </nav>
 
+          <button
+            type="button"
+            onClick={() => {
+              markMessagesAsSeen();
+              setActiveBottomTab('connect');
+            }}
+            className={`relative py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              (activeBottomTab as BottomTab) === 'connect'
+                ? `${activeThemeAccentBtnClass}`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+            }`}
+          >
+            <span className="relative">
+              {t('connect')}
+              {unreadMessagesCount > 0 && (
+                <span className="ml-1 inline-flex min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-black items-center justify-center tabular-nums">
+                  {unreadMessagesCount}
+                </span>
+              )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('you')}
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              (activeBottomTab as BottomTab) === 'you'
+                ? `${activeThemeAccentBtnClass}`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>{t('you')}</span>
+          </button>
+        </div>
+      </nav>
+
+        {showRegisterWorkCard && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-black text-base">{t('joinMyOfizo')}</h3>
+                <button
+                  type="button"
+                  onClick={() => dismissTopNav('registerWorkCard')}
+                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+                >
+                  {t('close')}
+                </button>
+              </div>
+              <RegisterProviderForm
+                onSuccess={() => {
+                  setProviderRefreshKey((prev) => prev + 1);
+                  dismissTopNav('registerWorkCard');
+                }}
+              />
+            </div>
+          </div>
+        )}
         {renderPrivacySecurityModal()}
         {renderSecuritySetupModal()}
         {renderThemePickerModal()}
@@ -4568,25 +4652,9 @@ export default function MyOfizoApp() {
       <header className="sticky top-0 z-30 bg-[#F6F8FB]/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/70 dark:border-slate-800 px-4 pt-3 pb-2.5 shadow-2xs">
         <div className="max-w-2xl mx-auto space-y-2">
           <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={handleToggleAppMode}
-              title="Tap to switch between Job Post and Job Find"
-              className="flex flex-col items-center gap-1 group cursor-pointer focus:outline-none"
-            >
-              <div
-                className={`w-11 h-11 rounded-2xl overflow-hidden shadow-2xs ring-2 ring-blue-500/15 dark:ring-sky-400/30 group-hover:scale-105 transition ${activeThemeAccentBtnClass}`}
-              >
-                <img
-                  src="/MyOfizo-logo.png"
-                  alt="MyOfizo Logo"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
-                {activeMode === 'post' ? t('jobPost') : t('jobFind')} • {t('tapToSwitch')}
-              </span>
-            </button>
+            <h1 className="text-xl font-black tracking-tight bg-gradient-to-r from-blue-600 via-sky-500 to-emerald-500 bg-clip-text text-transparent">
+              {t('appName')}
+            </h1>
           </div>
 
           <div className="flex items-center justify-between pt-0.5">
@@ -4630,7 +4698,7 @@ export default function MyOfizoApp() {
       </header>
 
       <main className="relative z-10 max-w-2xl mx-auto px-4 pt-4 space-y-4">
-        {activeBottomTab === 'home' && activeMode === 'post' && (
+        {(activeBottomTab as BottomTab) === 'home' && activeMode === 'post' && (
           <div className="space-y-4">
             <button
               type="button"
@@ -4935,7 +5003,7 @@ export default function MyOfizoApp() {
           </div>
         )}
 
-        {activeBottomTab === 'home' && activeMode === 'find' && (
+        {(activeBottomTab as BottomTab) === 'home' && activeMode === 'find' && (
           <div className="space-y-4">
             <WorkerJobRequestsPanel
               currentUserId={session?.user?.id}
@@ -5071,7 +5139,7 @@ export default function MyOfizoApp() {
           </div>
         )}
 
-        {activeBottomTab === 'your-jobs' && (
+        {(activeBottomTab as BottomTab) === 'your-jobs' && (
           <div className="space-y-4">
             <div className="bg-white/95 dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <label htmlFor="your-jobs-search" className="block text-xs font-extrabold">
@@ -5198,7 +5266,7 @@ export default function MyOfizoApp() {
           </div>
         )}
 
-        {activeBottomTab === 'connect' && (
+        {(activeBottomTab as BottomTab) === 'connect' && (
           <div className="space-y-4">
             <div className="bg-white/95 dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div>
@@ -5447,16 +5515,16 @@ export default function MyOfizoApp() {
         )}
       </main>
 
-      <nav
+            <nav
         aria-label="Bottom Navigation"
         className="fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-lg"
       >
-        <div className="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+        <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1 items-end">
           <button
             type="button"
             onClick={() => setActiveBottomTab('home')}
             className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
-              activeBottomTab === 'home'
+              (activeBottomTab as BottomTab) === 'home'
                 ? `${activeThemeAccentBtnClass}`
                 : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
@@ -5468,13 +5536,32 @@ export default function MyOfizoApp() {
             type="button"
             onClick={() => setActiveBottomTab('your-jobs')}
             className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
-              activeBottomTab === 'your-jobs'
+              (activeBottomTab as BottomTab) === 'your-jobs'
                 ? `${activeThemeAccentBtnClass}`
                 : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
           >
             <span>{t('yourJobs')}</span>
           </button>
+
+          {/* Raised Center Mode Switch */}
+          <div className="flex flex-col items-center justify-center -mt-6">
+            <button
+              type="button"
+              onClick={handleToggleAppMode}
+              title="Tap to switch between Job Post and Job Find"
+              className={`w-12 h-12 rounded-2xl overflow-hidden shadow-lg ring-4 ring-[#F6F8FB] dark:ring-slate-950 hover:scale-105 active:scale-95 transition ${activeThemeAccentBtnClass}`}
+            >
+              <img
+                src="/MyOfizo-logo.png"
+                alt="Switch Mode"
+                className="w-full h-full object-cover"
+              />
+            </button>
+            <span className="mt-0.5 text-[10px] font-extrabold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+              {activeMode === 'post' ? t('jobPost') : t('jobFind')}
+            </span>
+          </div>
 
           <button
             type="button"
@@ -5483,7 +5570,7 @@ export default function MyOfizoApp() {
               setActiveBottomTab('connect');
             }}
             className={`relative py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
-              activeBottomTab === 'connect'
+              (activeBottomTab as BottomTab) === 'connect'
                 ? `${activeThemeAccentBtnClass}`
                 : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
             }`}
@@ -5501,7 +5588,11 @@ export default function MyOfizoApp() {
           <button
             type="button"
             onClick={() => setActiveBottomTab('you')}
-            className="py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800 transition"
+            className={`py-2 rounded-2xl text-xs font-extrabold flex flex-col items-center gap-0.5 transition ${
+              (activeBottomTab as BottomTab) === 'you'
+                ? `${activeThemeAccentBtnClass}`
+                : 'text-slate-600 dark:text-slate-300 hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+            }`}
           >
             <span>{t('you')}</span>
           </button>
@@ -6128,112 +6219,7 @@ export default function MyOfizoApp() {
         </div>
       )}
 
-      {showOnboarding && (
-        <FirstTimeOnboarding
-          initialRole={profile?.role === 'seeker' ? 'seeker' : 'hirer'}
-          initialName={profile?.full_name || fullName || ''}
-          initialPhone={formatDisplayPhone(
-            profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)
-          )}
-          initialEmail={profile?.email || profileEmail || ''}
-          initialLanguage={appLanguage}
-          existingSeekerCard={seekerJobCard}
-          onComplete={async (data: any) => {
-            if (!session?.user) return;
-            const cleanOnboardPhone =
-              normalizePhoneWithCode(countryCode, data.phone || profilePhone) ||
-              profile?.phone ||
-              session.user.phone ||
-              '';
-
-            const nextLang = normalizeLanguageCode(data.preferredLanguage || appLanguage);
-            setAppLanguage(nextLang);
-            if (typeof window !== 'undefined') {
-              window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
-              window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
-            }
-
-            if (data.role === 'seeker') {
-              setActiveMode('find');
-              if (typeof window !== 'undefined') {
-                window.localStorage.setItem(MODE_STORAGE_KEY, 'find');
-              }
-              if (data.seekerCard) {
-                setSeekerJobCard(data.seekerCard);
-                if (typeof window !== 'undefined') {
-                  window.localStorage.setItem(SEEKER_CARD_KEY, JSON.stringify(data.seekerCard));
-                }
-              }
-            } else {
-              setActiveMode('post');
-              if (typeof window !== 'undefined') {
-                window.localStorage.setItem(MODE_STORAGE_KEY, 'post');
-              }
-            }
-
-            const profilePayload: Record<string, any> = {
-              id: session.user.id,
-              full_name: data.fullName.trim(),
-              phone: cleanOnboardPhone,
-              email: data.email.trim() || null,
-              role: data.role,
-              preferred_language: nextLang,
-              onboarding_completed: true,
-            };
-
-            const { data: savedProf, error: profErr } = await supabase
-              .from('profiles')
-              .upsert(profilePayload)
-              .select()
-              .single();
-
-            if (!profErr && savedProf) {
-              setProfile(savedProf);
-            } else {
-              setProfile((prev: any) => ({
-                ...(prev || {}),
-                id: session.user.id,
-                full_name: (data.fullName || data.full_name || '').trim(),
-                phone: cleanOnboardPhone,
-                email: (data.email || profileEmail || '').trim() || null,
-                role: data.role,
-                preferred_language: nextLang,
-                onboarding_completed: true,
-              }));
-            }
-
-            setShowOnboarding(false);
-            setShowProfileScreen(false);
-            setProfileSubView('hub');
-            setIsEditingDetails(false);
-            if (typeof window !== 'undefined' && !window.localStorage.getItem(PERMISSIONS_GRANTED_KEY)) {
-              setShowPermissions(true);
-            }
-
-            if (data.role === 'seeker' && data.seekerCard) {
-              const card = data.seekerCard;
-              await supabase.from('service_providers').upsert(
-                {
-                  user_id: session.user.id,
-                  provider_name: card.fullName || (data.fullName || data.full_name || '').trim(),
-                  phone: card.phone || cleanOnboardPhone,
-                  category: card.jobCategory,
-                  experience_years: Number(card.experienceYears) || 1,
-                  hourly_rate: Number(card.expectedPay) || 300,
-                  location_text: card.locationName || currentAreaLabel || 'Nearby Area',
-                  bio: card.skillsSummary || `${card.jobCategory} available for daily work`,
-                  is_available: true,
-                },
-                { onConflict: 'user_id' }
-              );
-              setProviderRefreshKey((k) => k + 1);
-            }
-
-            await loadEverything(session.user.id, session.user);
-          }}
-        />
-      )}
-
+            {/* Quick setup onboarding disabled — users register via Join MyOfizo */}
       {renderPrivacySecurityModal()}
       {renderSecuritySetupModal()}
       {renderThemePickerModal()}
