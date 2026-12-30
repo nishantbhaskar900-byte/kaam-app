@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -15,8 +13,10 @@ export type SeekerJobCard = {
 
 export type OnboardingCompletePayload = {
   role: 'hirer' | 'seeker';
+  fullName: string;
   full_name: string;
   phone: string;
+  email?: string;
   preferredLanguage?: string;
   seekerCard?: SeekerJobCard;
 };
@@ -222,8 +222,10 @@ export default function FirstTimeOnboarding({
     onCompleteHirer?.({ full_name: cleanName, phone: cleanPhone });
     await onComplete?.({
       role: 'hirer',
+      fullName: cleanName,
       full_name: cleanName,
       phone: cleanPhone,
+      email: initialEmail || '',
       preferredLanguage: initialLanguage,
     });
   };
@@ -296,8 +298,10 @@ export default function FirstTimeOnboarding({
       onCompleteSeeker?.({ full_name: cleanName, phone: cleanPhone }, cardPayload);
       await onComplete?.({
         role: 'seeker',
+        fullName: cleanName,
         full_name: cleanName,
         phone: cleanPhone,
+        email: initialEmail || '',
         preferredLanguage: initialLanguage,
         seekerCard: cardPayload,
       });
@@ -641,5 +645,3 @@ export default function FirstTimeOnboarding({
     </div>
   );
 }
-
-
