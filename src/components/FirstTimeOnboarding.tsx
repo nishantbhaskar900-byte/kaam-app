@@ -1,3 +1,5 @@
+
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -11,19 +13,31 @@ export type SeekerJobCard = {
   bio: string;
 };
 
+export type OnboardingCompletePayload = {
+  role: 'hirer' | 'seeker';
+  full_name: string;
+  phone: string;
+  preferredLanguage?: string;
+  seekerCard?: SeekerJobCard;
+};
+
 type FirstTimeOnboardingProps = {
-  isOpen: boolean;
+  isOpen?: boolean;
   userId?: string;
+  initialRole?: 'hirer' | 'seeker';
   initialName?: string;
   initialPhone?: string;
   initialEmail?: string;
+  initialLanguage?: string;
   initialSeekerCard?: SeekerJobCard | null;
+  existingSeekerCard?: SeekerJobCard | null;
   startAtSeekerCard?: boolean;
-  onCompleteHirer: (profileData: { full_name: string; phone: string }) => void;
-  onCompleteSeeker: (
+  onCompleteHirer?: (profileData: { full_name: string; phone: string }) => void;
+  onCompleteSeeker?: (
     profileData: { full_name: string; phone: string },
     cardData: SeekerJobCard
   ) => void;
+  onComplete?: (data: OnboardingCompletePayload) => Promise<void> | void;
   onClose?: () => void;
 };
 
@@ -41,17 +55,23 @@ const POPULAR_ROLES = [
 ];
 
 export default function FirstTimeOnboarding({
-  isOpen,
+  isOpen = true,
   userId,
+  initialRole = 'hirer',
   initialName = '',
   initialPhone = '',
   initialEmail = '',
+  initialLanguage = 'en',
   initialSeekerCard = null,
+  existingSeekerCard = null,
   startAtSeekerCard = false,
   onCompleteHirer,
   onCompleteSeeker,
+  onComplete,
   onClose,
 }: FirstTimeOnboardingProps) {
+  const effectiveCard = initialSeekerCard ?? existingSeekerCard ?? null;
+
   const [step, setStep] = useState<'profile' | 'permissions' | 'role' | 'seeker_card'>('profile');
 
   // Step 1: Basic Profile
@@ -66,11 +86,11 @@ export default function FirstTimeOnboarding({
   const [requestingPerm, setRequestingPerm] = useState(false);
 
   // Step 4: Seeker Job Card
-  const [primaryRole, setPrimaryRole] = useState(initialSeekerCard?.primaryRole || '');
-  const [experienceYears, setExperienceYears] = useState(initialSeekerCard?.experienceYears || '1-3 yrs');
-  const [workArea, setWorkArea] = useState(initialSeekerCard?.workArea || '');
-  const [expectedRate, setExpectedRate] = useState(initialSeekerCard?.expectedRate || '');
-  const [bio, setBio] = useState(initialSeekerCard?.bio || '');
+  const [primaryRole, setPrimaryRole] = useState(effectiveCard?.primaryRole || '');
+  const [experienceYears, setExperienceYears] = useState(effectiveCard?.experienceYears || '1-3 yrs');
+  const [workArea, setWorkArea] = useState(effectiveCard?.workArea || '');
+  const [expectedRate, setExpectedRate] = useState(effectiveCard?.expectedRate || '');
+  const [bio, setBio] = useState(effectiveCard?.bio || '');
   const [savingCard, setSavingCard] = useState(false);
 
   useEffect(() => {
@@ -87,23 +107,23 @@ export default function FirstTimeOnboarding({
       setStep('permissions');
     }
 
-    if (initialSeekerCard) {
-      setPrimaryRole(initialSeekerCard.primaryRole || '');
-      setExperienceYears(initialSeekerCard.experienceYears || '1-3 yrs');
-      setWorkArea(initialSeekerCard.workArea || '');
-      setExpectedRate(initialSeekerCard.expectedRate || '');
-      setBio(initialSeekerCard.bio || '');
+    if (effectiveCard) {
+      setPrimaryRole(effectiveCard.primaryRole || '');
+      setExperienceYears(effectiveCard.experienceYears || '1-3 yrs');
+      setWorkArea(effectiveCard.workArea || '');
+      setExpectedRate(effectiveCard.expectedRate || '');
+      setBio(effectiveCard.bio || '');
     }
-  }, [isOpen, initialName, initialPhone, initialSeekerCard, startAtSeekerCard]);
+  }, [isOpen, initialName, initialPhone, effectiveCard, startAtSeekerCard, initialRole]);
 
   if (!isOpen) return null;
 
-  const upsertProfile = async (extraFields: Record<string, any> = {}) => {
+  const upsertProfile = async (extraFields: Record<string, unknown> = {}) => {
     if (!userId) return { ok: true };
     const cleanName = fullName.trim();
     const cleanPhone = phone.trim();
 
-    const payload: Record<string, any> = {
+    const payload: Record<string, unknown> = {
       id: userId,
       full_name: cleanName,
       phone: cleanPhone,
@@ -199,7 +219,13 @@ export default function FirstTimeOnboarding({
       return;
     }
 
-    onCompleteHirer({ full_name: cleanName, phone: cleanPhone });
+    onCompleteHirer?.({ full_name: cleanName, phone: cleanPhone });
+    await onComplete?.({
+      role: 'hirer',
+      full_name: cleanName,
+      phone: cleanPhone,
+      preferredLanguage: initialLanguage,
+    });
   };
 
   const handleSelectSeeker = () => {
@@ -267,7 +293,14 @@ export default function FirstTimeOnboarding({
         }
       }
 
-      onCompleteSeeker({ full_name: cleanName, phone: cleanPhone }, cardPayload);
+      onCompleteSeeker?.({ full_name: cleanName, phone: cleanPhone }, cardPayload);
+      await onComplete?.({
+        role: 'seeker',
+        full_name: cleanName,
+        phone: cleanPhone,
+        preferredLanguage: initialLanguage,
+        seekerCard: cardPayload,
+      });
     } finally {
       setSavingCard(false);
     }
@@ -448,7 +481,11 @@ export default function FirstTimeOnboarding({
             <button
               type="button"
               onClick={handleSelectHirer}
-              className="w-full text-left rounded-2xl bg-[#F6F8FB] hover:bg-blue-50 dark:bg-slate-950 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 p-4 transition space-y-1"
+              className={`w-full text-left rounded-2xl bg-[#F6F8FB] hover:bg-blue-50 dark:bg-slate-950 dark:hover:bg-slate-800/80 border p-4 transition space-y-1 ${
+                initialRole === 'hirer'
+                  ? 'border-blue-500/70'
+                  : 'border-slate-200 dark:border-slate-800'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-black text-slate-900 dark:text-white">
@@ -466,7 +503,11 @@ export default function FirstTimeOnboarding({
             <button
               type="button"
               onClick={handleSelectSeeker}
-              className="w-full text-left rounded-2xl bg-[#F6F8FB] hover:bg-emerald-50 dark:bg-slate-950 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 p-4 transition space-y-1"
+              className={`w-full text-left rounded-2xl bg-[#F6F8FB] hover:bg-emerald-50 dark:bg-slate-950 dark:hover:bg-slate-800/80 border p-4 transition space-y-1 ${
+                initialRole === 'seeker'
+                  ? 'border-emerald-500/70'
+                  : 'border-slate-200 dark:border-slate-800'
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-black text-slate-900 dark:text-white">
@@ -600,3 +641,5 @@ export default function FirstTimeOnboarding({
     </div>
   );
 }
+
+
