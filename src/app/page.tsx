@@ -208,7 +208,7 @@ export const SUPPORTED_LANGUAGES: { code: AppLanguage; label: string; native: st
   { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
 ];
 
-function normalizeLanguageCode(raw: any): AppLanguage {
+function normalizeLanguageCode(raw: unknown): AppLanguage {
   const val = String(raw || '').trim().toLowerCase();
   if (val === 'en' || val.startsWith('en-') || val === 'english') return 'en';
   if (val === 'hi' || val.startsWith('hi-') || val === 'hindi') return 'hi';
@@ -1015,7 +1015,7 @@ const TRANSLATIONS: Record<AppLanguage, Record<string, string>> = {
     logout: 'ਲੌਗ ਆਊਟ',
     registerWorkCard: 'ਵਰਕ ਕਾਰਡ ਰਜਿਸਟਰ ਕਰੋ',
     myRating: 'ਮੇਰੀ ਰੇਟਿੰਗ',
-    theme: 'ਥੀਮ',
+    theme: 'ਥੀమ్',
   },
 };
 
@@ -1182,9 +1182,12 @@ export default function MyOfizoApp() {
   const [selectedTheme, setSelectedTheme] = useState<AppThemeId>('default');
   const [showThemePickerModal, setShowThemePickerModal] = useState(false);
 
-  const t = (key: string): string => {
-    return TRANSLATIONS[appLanguage]?.[key] || TRANSLATIONS.en[key] || key;
-  };
+  const t = useCallback(
+    (key: string): string => {
+      return TRANSLATIONS[appLanguage]?.[key] || TRANSLATIONS.en[key] || key;
+    },
+    [appLanguage]
+  );
 
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -1252,7 +1255,9 @@ export default function MyOfizoApp() {
   const [selectedNotification, setSelectedNotification] = useState<AppNotification | null>(null);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const [seenNotificationIds, setSeenNotificationIds] = useState<string[]>([]);
-  const [activeMenuModal, setActiveMenuModal] = useState<'settings' | 'privacy' | 'about' | 'refer' | null>(null);
+  const [activeMenuModal, setActiveMenuModal] = useState<
+    'settings' | 'privacy' | 'about' | 'refer' | null
+  >(null);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const [seenMessageIds, setSeenMessageIds] = useState<string[]>([]);
 
@@ -1273,7 +1278,6 @@ export default function MyOfizoApp() {
   const [seekerJobCard, setSeekerJobCard] = useState<SeekerJobCard | null>(null);
 
   const navStackRef = useRef<NavEntry[]>([]);
-  const ignoreNextPopRef = useRef(false);
 
   const pushNavOverlay = useCallback((kind: NavOverlayKind, id?: string) => {
     if (typeof window === 'undefined') return;
@@ -1355,10 +1359,7 @@ export default function MyOfizoApp() {
   const dismissTopNav = useCallback(
     (kind: NavOverlayKind) => {
       closeOverlayByKind(kind);
-      const idx = navStackRef.current.findIndex((item) => item.kind === kind);
-      if (idx !== -1) {
-        navStackRef.current.splice(idx, 1);
-      }
+      navStackRef.current = navStackRef.current.filter((item) => item.kind !== kind);
     },
     [closeOverlayByKind]
   );
@@ -1366,10 +1367,6 @@ export default function MyOfizoApp() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
-      if (ignoreNextPopRef.current) {
-        ignoreNextPopRef.current = false;
-        return;
-      }
       const popped = navStackRef.current.pop();
       if (popped) {
         closeOverlayByKind(popped.kind);
@@ -1611,17 +1608,6 @@ export default function MyOfizoApp() {
     ).length;
   }, [session, messages, seenMessageIds]);
 
-  const getUnreadForUser = (otherId: string): number => {
-    if (!session?.user?.id) return 0;
-    const seenSet = new Set(seenMessageIds);
-    return messages.filter(
-      (m: any) =>
-        String(m.receiver_id) === String(session.user.id) &&
-        String(m.sender_id) === String(otherId) &&
-        !seenSet.has(String(m.id))
-    ).length;
-  };
-
   const reverseGeocodeCoords = async (lat: number, lng: number): Promise<string> => {
     try {
       const res = await fetch(
@@ -1645,6 +1631,125 @@ export default function MyOfizoApp() {
     return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
   };
 
+  const syncProfileFormState = useCallback((profData: any, fallbackUser?: any) => {
+    setFullName(profData?.full_name || '');
+    const rawPhone = profData?.phone || fallbackUser?.phone || '';
+    if (rawPhone.startsWith('+')) {
+      const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.dial));
+      if (matched) {
+        setCountryCode(matched.dial);
+        setProfilePhone(rawPhone.slice(matched.dial.length));
+      } else {
+        setProfilePhone(rawPhone);
+      }
+    } else {
+      setProfilePhone(rawPhone);
+    }
+    setProfileEmail(profData?.email || fallbackUser?.email || '');
+    setGender(profData?.gender || '');
+    setDateOfBirth(profData?.date_of_birth || '');
+    setEmergencyContact(profData?.emergency_contact || '');
+    setAvatarUrl(profData?.avatar_url || '');
+    setUpiQrUrl(profData?.upi_qr_url || '');
+    if (profData?.security_q1) setSecQ1(profData.security_q1);
+    if (profData?.security_q2) setSecQ2(profData.security_q2);
+    setHasProfileChanges(false);
+    setShowPhotoMenu(false);
+  }, []);
+
+  const loadEverything = useCallback(
+    async (userId: string, authUser?: any) => {
+      const activeUser = authUser ?? session?.user;
+
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      const isProfileComplete = Boolean(prof?.full_name && String(prof.full_name).trim().length > 0);
+      const localOnboardingDone =
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem(`${ONBOARDING_DONE_KEY}_${userId}`) === '1';
+      const isOnboardingDone = Boolean(prof?.onboarding_completed) || localOnboardingDone;
+
+      setProfile(prof || null);
+      syncProfileFormState(prof, activeUser);
+
+      if (prof?.preferred_language) {
+        const normalizedProfLang = normalizeLanguageCode(prof.preferred_language);
+        setAppLanguage(normalizedProfLang);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(LANG_STORAGE_KEY, normalizedProfLang);
+        }
+      }
+
+      if (prof?.role === 'hirer' && !isOnboardingDone) {
+        setActiveMode('post');
+      } else if (prof?.role === 'seeker' && !isOnboardingDone) {
+        setActiveMode('find');
+      }
+
+      if (!isProfileComplete || !isOnboardingDone) {
+        setShowProfileScreen(false);
+        setShowOnboarding(true);
+      } else {
+        setShowOnboarding(false);
+        setShowProfileScreen(false);
+        setProfileSubView('hub');
+        setIsEditingDetails(false);
+        if (typeof window !== 'undefined' && !window.localStorage.getItem(PERMISSIONS_GRANTED_KEY)) {
+          setShowPermissions(true);
+        }
+      }
+
+      const [
+        { data: allProfiles },
+        { data: allConns },
+        { data: jobsList },
+        { data: appsList },
+        { data: msgsList },
+      ] = await Promise.all([
+        supabase.from('profiles').select('*'),
+        supabase.from('connections').select('*').or(`requester_id.eq.${userId},receiver_id.eq.${userId}`),
+        supabase
+          .from('jobs')
+          .select('*, profiles(full_name, phone, rating_avg)')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('applications')
+          .select(
+            '*, jobs(*, profiles(full_name, phone, email)), profiles(full_name, phone, upi_qr_url)'
+          ),
+        supabase
+          .from('messages')
+          .select('*')
+          .or(`sender_id.eq.${userId},receiver_id.eq.${userId}`)
+          .order('created_at', { ascending: true }),
+      ]);
+
+      const fullJobs = jobsList || [];
+      const fullApps = appsList || [];
+
+      setPeople((allProfiles || []).filter((p) => String(p.id) !== String(userId)));
+      setConnections(allConns || []);
+      setAllPlatformJobs(fullJobs);
+      setAllPlatformApps(fullApps);
+      setAllJobs(fullJobs.filter((j) => j.status === 'open' || j.status === 'active'));
+      setMyPostedJobs(fullJobs.filter((j) => j.hirer_id === userId));
+      setMyApplications(fullApps.filter((a) => a.worker_id === userId));
+      setMessages(msgsList || []);
+
+      const pendingHirerApp = fullApps.find(
+        (a) => a.jobs?.hirer_id === userId && a.status === 'completed_pending_payment'
+      );
+      if (pendingHirerApp) {
+        setHirerPendingPaymentApp(pendingHirerApp);
+      }
+    },
+    [session?.user, syncProfileFormState]
+  );
+
   const triggerLocationLookup = async (target: 'find' | 'post') => {
     if (typeof window === 'undefined' || !navigator.geolocation) {
       alert('Location service is not supported on this device.');
@@ -1664,7 +1769,7 @@ export default function MyOfizoApp() {
         if (target === 'find') {
           setCurrentAreaLabel(label);
           setIsRefreshingLocation(false);
-          if (session?.user?.id) loadEverything(session.user.id);
+          if (session?.user?.id) loadEverything(session.user.id, session.user);
         } else {
           setJobLat(lat);
           setJobLng(lng);
@@ -1681,7 +1786,7 @@ export default function MyOfizoApp() {
     );
   };
 
-  const handleSelectLanguage = (nextLangRaw: any) => {
+  const handleSelectLanguage = (nextLangRaw: unknown) => {
     const nextLang = normalizeLanguageCode(nextLangRaw);
     setAppLanguage(nextLang);
     if (typeof window !== 'undefined') {
@@ -1743,35 +1848,10 @@ export default function MyOfizoApp() {
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
+      setLoading(false);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
-
-  const syncProfileFormState = (profData: any, fallbackUser?: any) => {
-    setFullName(profData?.full_name || '');
-    const rawPhone = profData?.phone || fallbackUser?.phone || '';
-    if (rawPhone.startsWith('+')) {
-      const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.dial));
-      if (matched) {
-        setCountryCode(matched.dial);
-        setProfilePhone(rawPhone.slice(matched.dial.length));
-      } else {
-        setProfilePhone(rawPhone);
-      }
-    } else {
-      setProfilePhone(rawPhone);
-    }
-    setProfileEmail(profData?.email || fallbackUser?.email || '');
-    setGender(profData?.gender || '');
-    setDateOfBirth(profData?.date_of_birth || '');
-    setEmergencyContact(profData?.emergency_contact || '');
-    setAvatarUrl(profData?.avatar_url || '');
-    setUpiQrUrl(profData?.upi_qr_url || '');
-    if (profData?.security_q1) setSecQ1(profData.security_q1);
-    if (profData?.security_q2) setSecQ2(profData.security_q2);
-    setHasProfileChanges(false);
-    setShowPhotoMenu(false);
-  };
 
   const hasSecurityQuestionsSet = useMemo(() => {
     return Boolean(
@@ -1782,7 +1862,7 @@ export default function MyOfizoApp() {
     );
   }, [profile]);
 
-  const openPrivacySecurityModal = () => {
+  const openPrivacySecurityModal = useCallback(() => {
     setPrivacyView('menu');
     setShowResetPasswordForm(false);
     setOldPasswordInput('');
@@ -1792,9 +1872,9 @@ export default function MyOfizoApp() {
     setPasswordChangeErr('');
     setShowPrivacySecurityModal(true);
     pushNavOverlay('privacySecurityModal');
-  };
+  }, [pushNavOverlay]);
 
-  const openSecuritySetupModal = () => {
+  const openSecuritySetupModal = useCallback(() => {
     if (profile?.security_q1) setSecQ1(profile.security_q1);
     if (profile?.security_q2) setSecQ2(profile.security_q2);
     setSecA1('');
@@ -1802,7 +1882,7 @@ export default function MyOfizoApp() {
     setSecSaveMsg('');
     setShowSecuritySetupModal(true);
     pushNavOverlay('securitySetupModal');
-  };
+  }, [profile, pushNavOverlay]);
 
   const handleChangePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1999,91 +2079,10 @@ export default function MyOfizoApp() {
     }
   };
 
-  const loadEverything = async (userId: string) => {
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .maybeSingle();
-
-    const isProfileComplete = Boolean(prof?.full_name && String(prof.full_name).trim().length > 0);
-    const localOnboardingDone =
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem(`${ONBOARDING_DONE_KEY}_${userId}`) === '1';
-    const isOnboardingDone = Boolean(prof?.onboarding_completed) || localOnboardingDone;
-
-    setProfile(prof || null);
-    syncProfileFormState(prof, session?.user);
-
-    if (prof?.preferred_language) {
-      const normalizedProfLang = normalizeLanguageCode(prof.preferred_language);
-      setAppLanguage(normalizedProfLang);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(LANG_STORAGE_KEY, normalizedProfLang);
-      }
-    }
-
-    if (prof?.role === 'hirer' && !isOnboardingDone) {
-      setActiveMode('post');
-    } else if (prof?.role === 'seeker' && !isOnboardingDone) {
-      setActiveMode('find');
-    }
-
-    if (!isProfileComplete) {
-      setShowProfileScreen(false);
-      setShowOnboarding(true);
-    } else if (!isOnboardingDone) {
-      setShowProfileScreen(false);
-      setShowOnboarding(true);
-    } else {
-      setShowOnboarding(false);
-      setShowProfileScreen(false);
-      setProfileSubView('hub');
-      setIsEditingDetails(false);
-      if (typeof window !== 'undefined' && !window.localStorage.getItem(PERMISSIONS_GRANTED_KEY)) {
-        setShowPermissions(true);
-      }
-    }
-
-    const [
-      { data: allProfiles },
-      { data: allConns },
-      { data: jobsList },
-      { data: appsList },
-      { data: msgsList },
-    ] = await Promise.all([
-      supabase.from('profiles').select('*'),
-      supabase.from('connections').select('*').or(`requester_id.eq.${userId},receiver_id.eq.${userId}`),
-      supabase.from('jobs').select('*, profiles(full_name, phone, rating_avg)').order('created_at', { ascending: false }),
-      supabase.from('applications').select('*, jobs(*, profiles(full_name, phone, email)), profiles(full_name, phone, upi_qr_url)'),
-      supabase.from('messages').select('*').or(`sender_id.eq.${userId},receiver_id.eq.${userId}`).order('created_at', { ascending: true }),
-    ]);
-
-    const fullJobs = jobsList || [];
-    const fullApps = appsList || [];
-
-    setPeople((allProfiles || []).filter((p) => String(p.id) !== String(userId)));
-    setConnections(allConns || []);
-    setAllPlatformJobs(fullJobs);
-    setAllPlatformApps(fullApps);
-    setAllJobs(fullJobs.filter((j) => j.status === 'open' || j.status === 'active'));
-    setMyPostedJobs(fullJobs.filter((j) => j.hirer_id === userId));
-    setMyApplications(fullApps.filter((a) => a.worker_id === userId));
-    setMessages(msgsList || []);
-
-    const pendingHirerApp = fullApps.find(
-      (a) => a.jobs?.hirer_id === userId && a.status === 'completed_pending_payment'
-    );
-    if (pendingHirerApp) {
-      setHirerPendingPaymentApp(pendingHirerApp);
-    }
-  };
-
   useEffect(() => {
     if (!session?.user?.id) return;
-    loadEverything(session.user.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user?.id]);
+    loadEverything(session.user.id, session.user);
+  }, [session?.user?.id, session?.user, loadEverything]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -2168,7 +2167,10 @@ export default function MyOfizoApp() {
           detail:
             job.provider_note ||
             `Proposed Pay: ₹${job.proposed_pay || job.pay_per_person || 0} • Date: ${job.proposed_date || job.work_date || 'N/A'}`,
-          timestamp: job.updated_at || job.created_at ? new Date(job.updated_at || job.created_at).toLocaleString() : nowLabel,
+          timestamp:
+            job.updated_at || job.created_at
+              ? new Date(job.updated_at || job.created_at).toLocaleString()
+              : nowLabel,
         });
       }
 
@@ -2188,7 +2190,11 @@ export default function MyOfizoApp() {
       const isWorkerOfApp = String(app.worker_id) === String(userId);
       if (!isHirerOfJob && !isWorkerOfApp) return;
 
-      if (['scheduled', 'accepted', 'rejected', 'cancelled', 'completed_pending_payment', 'paid'].includes(app.status)) {
+      if (
+        ['scheduled', 'accepted', 'rejected', 'cancelled', 'completed_pending_payment', 'paid'].includes(
+          app.status
+        )
+      ) {
         const actorName = app.profiles?.full_name || 'Worker';
         items.push({
           id: `notif-app-${app.id}-${app.status}`,
@@ -2230,6 +2236,8 @@ export default function MyOfizoApp() {
     allPlatformApps,
     myApplications,
     dismissedNotificationIds,
+    openPrivacySecurityModal,
+    openSecuritySetupModal,
   ]);
 
   const unseenNotificationsCount = useMemo(() => {
@@ -2437,7 +2445,7 @@ export default function MyOfizoApp() {
     }
 
     const finalAvatar = overrideAvatar !== undefined ? overrideAvatar : avatarUrl;
-    const payload: any = {
+    const payload: Record<string, any> = {
       id: session.user.id,
       full_name: fullName.trim(),
       phone: cleanProfilePhone,
@@ -2454,7 +2462,9 @@ export default function MyOfizoApp() {
     const { data, error } = await supabase.from('profiles').upsert(payload).select().single();
     if (error) {
       if (error.code === '23505') {
-        alert('This mobile number is already linked to another account. Only one account is allowed per phone number.');
+        alert(
+          'This mobile number is already linked to another account. Only one account is allowed per phone number.'
+        );
         return;
       }
 
@@ -2469,7 +2479,9 @@ export default function MyOfizoApp() {
       const fallbackRes = await supabase.from('profiles').upsert(basePayload).select().single();
       if (fallbackRes.error) {
         if (fallbackRes.error.code === '23505') {
-          alert('This mobile number is already linked to another account. Only one account is allowed per phone number.');
+          alert(
+            'This mobile number is already linked to another account. Only one account is allowed per phone number.'
+          );
           return;
         }
         alert(fallbackRes.error.message);
@@ -2494,7 +2506,7 @@ export default function MyOfizoApp() {
     setIsEditingDetails(false);
     if (!fullName.trim()) return;
     setShowProfileScreen(false);
-    loadEverything(session.user.id);
+    loadEverything(session.user.id, session.user);
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -2503,7 +2515,7 @@ export default function MyOfizoApp() {
     await persistProfilePayload();
   };
 
-  const handleUpdateProfileField = async (updates: any) => {
+  const handleUpdateProfileField = async (updates: Record<string, any>) => {
     if (!session?.user) return;
     const normalizedUpdates = { ...updates };
     if (normalizedUpdates.preferred_language) {
@@ -2524,11 +2536,11 @@ export default function MyOfizoApp() {
 
   const connectedIds = useMemo(() => {
     const ids = new Set<string>();
-    if (session?.user?.id) ids.add(session.user.id);
+    if (session?.user?.id) ids.add(String(session.user.id));
     connections.forEach((c) => {
       if (c.status === 'accepted') {
-        ids.add(c.requester_id);
-        ids.add(c.receiver_id);
+        ids.add(String(c.requester_id));
+        ids.add(String(c.receiver_id));
       }
     });
     return ids;
@@ -2541,7 +2553,7 @@ export default function MyOfizoApp() {
       receiver_id: targetUserId,
       status: 'accepted',
     });
-    loadEverything(session.user.id);
+    loadEverything(session.user.id, session.user);
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -2553,7 +2565,7 @@ export default function MyOfizoApp() {
       body: chatText.trim(),
     });
     setChatText('');
-    loadEverything(session.user.id);
+    loadEverything(session.user.id, session.user);
   };
 
   const handleCreateJob = async (e: React.FormEvent) => {
@@ -2588,7 +2600,7 @@ export default function MyOfizoApp() {
     setJobDescription('');
     setJobLat(null);
     setJobLng(null);
-    loadEverything(session.user.id);
+    loadEverything(session.user.id, session.user);
   };
 
   const handleUpdateJob = async (e: React.FormEvent) => {
@@ -2605,19 +2617,19 @@ export default function MyOfizoApp() {
       })
       .eq('id', selectedPostedJob.id);
     dismissTopNav('postedJob');
-    loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const handleCancelPostedJob = async (jobId: string) => {
     await supabase.from('jobs').update({ status: 'cancelled' }).eq('id', jobId);
     dismissTopNav('postedJob');
-    if (session?.user?.id) loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const handleDeleteJob = async (jobId: string) => {
     await supabase.from('jobs').delete().eq('id', jobId);
     dismissTopNav('postedJob');
-    if (session?.user?.id) loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const yourJobsSplit = useMemo(() => {
@@ -2658,7 +2670,9 @@ export default function MyOfizoApp() {
       const rawStatus = relatedApp?.status || job.status || 'active';
 
       const normalizedStatus =
-        rawStatus === 'paid' || rawStatus === 'completed' || rawStatus === 'completed_pending_payment'
+        rawStatus === 'paid' ||
+        rawStatus === 'completed' ||
+        rawStatus === 'completed_pending_payment'
           ? 'Completed'
           : rawStatus === 'auto_cancelled' || rawStatus === 'expired'
           ? 'Auto-Cancelled'
@@ -2712,11 +2726,17 @@ export default function MyOfizoApp() {
 
     let filteredActive = activeList.filter(matchesSearch);
     if (yourJobsSort === 'completed_only') {
-      filteredActive = historyList.filter((h) => h.display_status === 'Completed' && matchesSearch(h));
+      filteredActive = historyList.filter(
+        (h) => h.display_status === 'Completed' && matchesSearch(h)
+      );
     } else if (yourJobsSort === 'cancelled_by_you') {
-      filteredActive = historyList.filter((h) => h.display_status === 'Cancelled' && matchesSearch(h));
+      filteredActive = historyList.filter(
+        (h) => h.display_status === 'Cancelled' && matchesSearch(h)
+      );
     } else if (yourJobsSort === 'auto_cancelled') {
-      filteredActive = historyList.filter((h) => h.display_status === 'Auto-Cancelled' && matchesSearch(h));
+      filteredActive = historyList.filter(
+        (h) => h.display_status === 'Auto-Cancelled' && matchesSearch(h)
+      );
     } else {
       filteredActive = filteredActive.sort((a, b) =>
         String(a.work_date || '').localeCompare(String(b.work_date || ''))
@@ -2742,7 +2762,16 @@ export default function MyOfizoApp() {
       activeJobs: filteredActive,
       historyJobs: filteredHistory,
     };
-  }, [allPlatformJobs, allPlatformApps, myApplications, session, yourJobsSearch, yourJobsSort, historySort, people]);
+  }, [
+    allPlatformJobs,
+    allPlatformApps,
+    myApplications,
+    session,
+    yourJobsSearch,
+    yourJobsSort,
+    historySort,
+    people,
+  ]);
 
   const scheduledWorkerApps = useMemo(() => {
     return myApplications
@@ -2778,7 +2807,13 @@ export default function MyOfizoApp() {
       const status = String(app?.status || '').toLowerCase();
       if (app?.job_id && excludedStatuses.has(status)) {
         const isMyApp = userId && String(app.worker_id) === String(userId);
-        const isFilled = ['scheduled', 'accepted', 'completed', 'completed_pending_payment', 'paid'].includes(status);
+        const isFilled = [
+          'scheduled',
+          'accepted',
+          'completed',
+          'completed_pending_payment',
+          'paid',
+        ].includes(status);
         if (isMyApp || isFilled) {
           excludedJobIds.add(String(app.job_id));
         }
@@ -2796,17 +2831,8 @@ export default function MyOfizoApp() {
       let computedDist = Number(job.distance_km || 2.5);
       const jLat = job.lat ?? job.latitude;
       const jLng = job.lng ?? job.longitude;
-      if (
-        userCoords &&
-        typeof jLat === 'number' &&
-        typeof jLng === 'number'
-      ) {
-        computedDist = haversineDistanceKm(
-          userCoords.lat,
-          userCoords.lng,
-          jLat,
-          jLng
-        );
+      if (userCoords && typeof jLat === 'number' && typeof jLng === 'number') {
+        computedDist = haversineDistanceKm(userCoords.lat, userCoords.lng, jLat, jLng);
       }
       return {
         ...job,
@@ -2837,7 +2863,8 @@ export default function MyOfizoApp() {
 
   const handleApplyJob = async (jobId: string) => {
     if (!session?.user) return;
-    const targetJob = allJobs.find((j: any) => String(j.id) === String(jobId)) || selectedAvailableJob;
+    const targetJob =
+      allJobs.find((j: any) => String(j.id) === String(jobId)) || selectedAvailableJob;
     const { error } = await supabase.from('applications').insert({
       job_id: jobId,
       worker_id: session.user.id,
@@ -2856,13 +2883,13 @@ export default function MyOfizoApp() {
     setAllPlatformApps((prev) => [...prev, optimisticApp]);
     dismissTopNav('availableJob');
     alert('Job accepted and moved to Active Jobs & Schedule.');
-    loadEverything(session.user.id);
+    loadEverything(session.user.id, session.user);
   };
 
   const handleCancelApplication = async (appId: string) => {
     await supabase.from('applications').update({ status: 'cancelled' }).eq('id', appId);
     dismissTopNav('appliedApp');
-    loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const handleFinalizeCompletion = async () => {
@@ -2893,7 +2920,7 @@ export default function MyOfizoApp() {
     setCompletingApp(null);
     setPaymentChoice(null);
     dismissTopNav('appliedApp');
-    loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const handleHirerConfirmAndRate = async () => {
@@ -2903,7 +2930,7 @@ export default function MyOfizoApp() {
       .update({ status: 'paid', rating_given: ratingValue })
       .eq('id', hirerPendingPaymentApp.id);
     setHirerPendingPaymentApp(null);
-    loadEverything(session.user.id);
+    if (session?.user?.id) loadEverything(session.user.id, session.user);
   };
 
   const openProfileHub = () => {
@@ -2945,7 +2972,11 @@ export default function MyOfizoApp() {
                   }`}
                 >
                   <p className="text-sm font-extrabold">{lang.native}</p>
-                  <p className={`text-[11px] ${active ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <p
+                    className={`text-[11px] ${
+                      active ? 'opacity-90' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
                     {lang.label}
                   </p>
                 </button>
@@ -2998,7 +3029,9 @@ export default function MyOfizoApp() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-xs font-black text-slate-900 dark:text-white">{item.name}</p>
+                        <p className="text-xs font-black text-slate-900 dark:text-white">
+                          {item.name}
+                        </p>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
                           {item.badge}
                         </span>
@@ -3165,7 +3198,9 @@ export default function MyOfizoApp() {
 
               <div className="p-3.5 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950/70 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
                 <p className="font-bold">Account Protection</p>
-                <p>Your account and job records are protected. Manage your password and recovery questions inside Password.</p>
+                <p>
+                  Your account and job records are protected. Manage your password and recovery questions inside Password.
+                </p>
               </div>
             </div>
           ) : (
@@ -3282,31 +3317,60 @@ export default function MyOfizoApp() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50 flex flex-col justify-center px-5 py-10">
-        <div className="max-w-md w-full mx-auto bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-800 rounded-3xl p-7 shadow-2xl">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <div className="flex items-center gap-3">
-              <div className={`w-11 h-11 rounded-2xl overflow-hidden shrink-0 ${activeThemeAccentBtnClass}`}>
-                <img src="/MyOfizo-logo.png" alt="MyOfizo Logo" className="w-full h-full object-cover rounded-2xl" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-black tracking-tight">{t('appName')}</h1>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{t('tagline')}</p>
-              </div>
+      <main className="relative min-h-dvh w-full overflow-hidden bg-[#0c141d] text-slate-100 flex flex-col justify-center items-center px-5 py-10">
+        {/* Background video / charcoal canvas with fine line-art glow */}
+        <div className="pointer-events-none absolute inset-0">
+          <video
+            src="/MyOfizo-bg.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="h-full w-full object-cover opacity-35 motion-reduce:hidden"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 42%, rgba(12,20,29,0.50) 0%, rgba(9,15,23,0.88) 72%, rgba(7,12,18,0.96) 100%)',
+            }}
+          />
+        </div>
+
+        {/* Top-right language selector */}
+        <div className="fixed top-4 right-4 z-20">
+          <button
+            type="button"
+            onClick={() => {
+              setShowLanguagePicker(true);
+              pushNavOverlay('languagePicker');
+            }}
+            className="rounded-xl border border-white/15 bg-slate-900/75 px-3 py-1.5 text-xs font-extrabold text-slate-100 backdrop-blur-md hover:border-sky-400 transition"
+          >
+            {SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.native || 'English'}
+          </button>
+        </div>
+
+        {/* Center lockup + frameless glass form */}
+        <section className="relative z-10 w-full max-w-[430px] flex flex-col items-center">
+          {/* Glowing emblem + brand title */}
+          <div className="mb-5 flex flex-col items-center">
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-full">
+              <div className="absolute inset-0 rounded-full bg-cyan-400/20 blur-xl animate-pulse motion-reduce:animate-none" />
+              <img
+                src="/MyOfizo-logo.png"
+                alt="MyOfizo Logo"
+                className="relative h-16 w-16 rounded-2xl object-cover drop-shadow-[0_0_18px_rgba(34,211,238,0.45)]"
+              />
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLanguagePicker(true);
-                pushNavOverlay('languagePicker');
-              }}
-              className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-extrabold shrink-0"
-            >
-              {SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.native || 'English'}
-            </button>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-100">
+              {t('appName')}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-300/80">{t('tagline')}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-2xl my-6">
+          {/* Log In / Sign Up pill toggle */}
+          <div className="mb-6 grid w-full grid-cols-2 overflow-hidden rounded-2xl border border-white/15 bg-slate-900/65 p-1 backdrop-blur-md">
             <button
               type="button"
               onClick={() => {
@@ -3315,7 +3379,9 @@ export default function MyOfizoApp() {
                 setAuthError('');
               }}
               className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-                authMode === 'login' ? `${activeThemeAccentBtnClass}` : 'text-slate-600 dark:text-slate-300'
+                authMode === 'login'
+                  ? 'bg-[#1d6ef2] text-white shadow-[0_0_20px_rgba(29,110,242,0.45)]'
+                  : 'text-slate-200 hover:bg-white/5'
               }`}
             >
               {t('login')}
@@ -3328,17 +3394,43 @@ export default function MyOfizoApp() {
                 setAuthError('');
               }}
               className={`py-2.5 rounded-xl text-xs font-extrabold transition ${
-                authMode === 'signup' ? `${activeThemeAccentBtnClass}` : 'text-slate-600 dark:text-slate-300'
+                authMode === 'signup'
+                  ? 'bg-[#1d6ef2] text-white shadow-[0_0_20px_rgba(29,110,242,0.45)]'
+                  : 'text-slate-200 hover:bg-white/5'
               }`}
             >
               {t('signup')}
             </button>
           </div>
 
+          {/* Subtle animated handshake stroke behind inputs */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 360 120"
+            className="pointer-events-none absolute top-[235px] h-28 w-[360px] opacity-30 motion-reduce:hidden"
+          >
+            <path
+              d="M45 78 L108 42 L152 64 L196 44 L252 72 L315 48 M128 84 L178 104 L236 82"
+              fill="none"
+              stroke="url(#myofizoStroke)"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="12 10"
+            />
+            <defs>
+              <linearGradient id="myofizoStroke" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#38bdf8" />
+                <stop offset="50%" stopColor="#e2e8f0" />
+                <stop offset="100%" stopColor="#34d399" />
+              </linearGradient>
+            </defs>
+          </svg>
+
           {authMode === 'login' || signupStep === 'credentials' ? (
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <form onSubmit={handleAuthSubmit} className="w-full space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-200 mb-1.5">
                   {t('phoneNumber')}
                 </label>
                 <div className="flex gap-2">
@@ -3346,10 +3438,10 @@ export default function MyOfizoApp() {
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
                     aria-label="Country Code"
-                    className="max-w-[145px] px-2.5 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-extrabold outline-none"
+                    className="max-w-[148px] px-2.5 py-3 rounded-xl bg-slate-900/60 border border-white/20 text-xs font-extrabold text-slate-100 backdrop-blur-md outline-none focus:border-sky-400"
                   >
                     {COUNTRY_CODES.map((c) => (
-                      <option key={c.code} value={c.dial}>
+                      <option key={c.code} value={c.dial} className="bg-slate-900 text-slate-100">
                         {c.name}
                       </option>
                     ))}
@@ -3360,34 +3452,42 @@ export default function MyOfizoApp() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required
-                    className="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                    className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-900/55 border border-white/20 text-sm text-white placeholder:text-slate-400 backdrop-blur-md outline-none focus:border-sky-400"
                   />
                 </div>
               </div>
 
               {authMode === 'signup' && (
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Email ID</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                    Email ID
+                  </label>
                   <input
                     type="email"
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
+                    className="w-full px-4 py-3 rounded-xl bg-slate-900/55 border border-white/20 text-sm text-white placeholder:text-slate-400 backdrop-blur-md outline-none focus:border-sky-400"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-500 dark:text-slate-300 mb-1">Password</label>
+                <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                  Password
+                </label>
                 <input
                   type="password"
-                  placeholder={authMode === 'signup' ? 'Create a strong password (min 6 chars)' : 'Enter your password'}
+                  placeholder={
+                    authMode === 'signup'
+                      ? 'Create a strong password (min 6 chars)'
+                      : 'Enter your password'
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-900/55 border border-white/20 text-sm text-white placeholder:text-slate-400 backdrop-blur-md outline-none focus:border-sky-400"
                 />
                 {authMode === 'login' && (
                   <div className="mt-1.5 flex justify-end">
@@ -3407,7 +3507,7 @@ export default function MyOfizoApp() {
                         setShowForgotPasswordModal(true);
                         pushNavOverlay('forgotPassword');
                       }}
-                      className="text-xs font-extrabold text-blue-600 dark:text-sky-400 hover:underline"
+                      className="text-xs font-bold text-sky-400 hover:text-sky-300 hover:underline"
                     >
                       Forgot Password?
                     </button>
@@ -3415,17 +3515,24 @@ export default function MyOfizoApp() {
                 )}
               </div>
 
-              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
+              {authError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-rose-400/30 bg-rose-950/60 px-3 py-2 text-xs text-rose-200 font-semibold"
+                >
+                  {authError}
+                </p>
+              )}
 
               <button
                 type="submit"
-                className={`w-full py-3.5 rounded-2xl font-extrabold text-sm ${activeThemeAccentBtnClass}`}
+                className="w-full py-3.5 rounded-xl bg-[#1d6ef2] hover:bg-[#2578ff] text-white font-extrabold text-sm shadow-[0_8px_24px_rgba(29,110,242,0.4)] transition"
               >
                 {authMode === 'login' ? t('login') : 'Next'}
               </button>
             </form>
           ) : (
-            <div className="space-y-4">
+            <div className="w-full space-y-4">
               <div className="flex items-center justify-between">
                 <button
                   type="button"
@@ -3433,31 +3540,33 @@ export default function MyOfizoApp() {
                     setSignupStep('credentials');
                     setAuthError('');
                   }}
-                  className="text-xs font-extrabold text-blue-600 dark:text-sky-400"
+                  className="text-xs font-extrabold text-sky-400 hover:underline"
                 >
                   ← Back
                 </button>
-                <span className="text-[11px] font-bold text-slate-500">Step 2 of 2</span>
+                <span className="text-[11px] font-bold text-slate-300">Step 2 of 2</span>
               </div>
-
               <div>
-                <h2 className="text-base font-black">Set Questions to Reset Password</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <h2 className="text-base font-black text-white">
+                  Set Questions to Reset Password
+                </h2>
+                <p className="text-xs text-slate-300/80 mt-0.5">
                   Answer two security questions to recover your password without OTP, or skip for now.
                 </p>
               </div>
-
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold mb-1">Question 1</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">
+                    Question 1
+                  </label>
                   <select
                     value={signupQuestion1}
                     onChange={(e) => setSignupQuestion1(e.target.value)}
                     aria-label="Security Question 1"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-white/20 bg-slate-900/65 text-slate-100 text-xs font-bold backdrop-blur-md outline-none focus:border-sky-400"
                   >
                     {SECURITY_QUESTIONS.map((q) => (
-                      <option key={q} value={q}>
+                      <option key={q} value={q} className="bg-slate-900 text-slate-100">
                         {q}
                       </option>
                     ))}
@@ -3467,20 +3576,21 @@ export default function MyOfizoApp() {
                     placeholder="Your answer for Question 1"
                     value={signupAnswer1}
                     onChange={(e) => setSignupAnswer1(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                    className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-900/55 text-white placeholder:text-slate-400 text-xs backdrop-blur-md outline-none focus:border-sky-400"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-bold mb-1">Question 2</label>
+                  <label className="block text-xs font-bold text-slate-200 mb-1">
+                    Question 2
+                  </label>
                   <select
                     value={signupQuestion2}
                     onChange={(e) => setSignupQuestion2(e.target.value)}
                     aria-label="Security Question 2"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold"
+                    className="w-full px-3 py-2.5 rounded-xl border border-white/20 bg-slate-900/65 text-slate-100 text-xs font-bold backdrop-blur-md outline-none focus:border-sky-400"
                   >
                     {SECURITY_QUESTIONS.map((q) => (
-                      <option key={q} value={q}>
+                      <option key={q} value={q} className="bg-slate-900 text-slate-100">
                         {q}
                       </option>
                     ))}
@@ -3490,19 +3600,24 @@ export default function MyOfizoApp() {
                     placeholder="Your answer for Question 2"
                     value={signupAnswer2}
                     onChange={(e) => setSignupAnswer2(e.target.value)}
-                    className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                    className="w-full mt-1.5 px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-900/55 text-white placeholder:text-slate-400 text-xs backdrop-blur-md outline-none focus:border-sky-400"
                   />
                 </div>
               </div>
-
-              {authError && <p className="text-xs text-rose-500 font-semibold">{authError}</p>}
-
+              {authError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-rose-400/30 bg-rose-950/60 px-3 py-2 text-xs text-rose-200 font-semibold"
+                >
+                  {authError}
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-2.5 pt-1">
                 <button
                   type="button"
                   disabled={isSubmittingSignup}
                   onClick={() => executeAccountCreation(false)}
-                  className="py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-extrabold text-xs"
+                  className="py-3 rounded-xl border border-white/20 bg-slate-900/65 text-slate-100 font-extrabold text-xs hover:bg-slate-800/80 transition"
                 >
                   {isSubmittingSignup ? 'Creating...' : 'Skip'}
                 </button>
@@ -3510,32 +3625,31 @@ export default function MyOfizoApp() {
                   type="button"
                   disabled={isSubmittingSignup}
                   onClick={() => executeAccountCreation(true)}
-                  className={`py-3 rounded-2xl font-extrabold text-xs ${activeThemeAccentBtnClass}`}
+                  className="py-3 rounded-xl bg-[#1d6ef2] hover:bg-[#2578ff] text-white font-extrabold text-xs shadow-[0_6px_18px_rgba(29,110,242,0.4)] transition"
                 >
                   {isSubmittingSignup ? 'Saving...' : 'Save & Sign Up'}
                 </button>
               </div>
             </div>
           )}
-        </div>
+        </section>
 
         {showForgotPasswordModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 overflow-y-auto">
-            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-y-auto backdrop-blur-sm">
+            <div className="w-full max-w-md bg-slate-900 rounded-3xl p-6 shadow-2xl border border-white/15 space-y-4 text-slate-100">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 className="font-black text-base">Reset Password</h3>
                 <button
                   type="button"
                   onClick={() => dismissTopNav('forgotPassword')}
-                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+                  className="px-3 py-1 rounded-full bg-slate-800 text-xs font-bold text-slate-200 hover:bg-slate-700"
                 >
                   {t('close')}
                 </button>
               </div>
-
               {forgotStep === 'lookup' ? (
                 <form onSubmit={handleLookupForgotQuestions} className="space-y-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-300/80">
                     Enter your registered mobile number to load your two saved security questions.
                   </p>
                   <div className="flex gap-2">
@@ -3543,7 +3657,7 @@ export default function MyOfizoApp() {
                       value={countryCode}
                       onChange={(e) => setCountryCode(e.target.value)}
                       aria-label="Country Code"
-                      className="max-w-[135px] px-2.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-extrabold"
+                      className="max-w-[135px] px-2.5 py-2.5 rounded-xl border border-white/20 bg-slate-800 text-xs font-extrabold text-slate-100"
                     >
                       {COUNTRY_CODES.map((c) => (
                         <option key={c.code} value={c.dial}>
@@ -3557,13 +3671,15 @@ export default function MyOfizoApp() {
                       onChange={(e) => setForgotPhone(e.target.value)}
                       placeholder="9876543210"
                       required
-                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                      className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-800/70 text-sm text-white placeholder:text-slate-400"
                     />
                   </div>
-                  {forgotErrorMsg && <p className="text-xs text-rose-500 font-semibold">{forgotErrorMsg}</p>}
+                  {forgotErrorMsg && (
+                    <p className="text-xs text-rose-400 font-semibold">{forgotErrorMsg}</p>
+                  )}
                   <button
                     type="submit"
-                    className={`w-full py-3 rounded-2xl font-extrabold text-xs ${activeThemeAccentBtnClass}`}
+                    className="w-full py-3 rounded-xl bg-[#1d6ef2] hover:bg-[#2578ff] text-white font-extrabold text-xs transition"
                   >
                     Continue
                   </button>
@@ -3571,68 +3687,71 @@ export default function MyOfizoApp() {
               ) : (
                 <form onSubmit={handleResetPasswordWithQuestions} className="space-y-3">
                   <div>
-                    <p className="text-xs font-extrabold">{forgotQ1}</p>
+                    <p className="text-xs font-extrabold text-slate-200">{forgotQ1}</p>
                     <input
                       type="text"
                       value={forgotA1}
                       onChange={(e) => setForgotA1(e.target.value)}
                       placeholder="Answer for Question 1"
                       required
-                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-800/70 text-xs text-white placeholder:text-slate-400"
                     />
                   </div>
-
                   <div>
-                    <p className="text-xs font-extrabold">{forgotQ2}</p>
+                    <p className="text-xs font-extrabold text-slate-200">{forgotQ2}</p>
                     <input
                       type="text"
                       value={forgotA2}
                       onChange={(e) => setForgotA2(e.target.value)}
                       placeholder="Answer for Question 2"
                       required
-                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      className="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-800/70 text-xs text-white placeholder:text-slate-400"
                     />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-bold mb-1">New Password</label>
+                    <label className="block text-xs font-bold mb-1 text-slate-200">
+                      New Password
+                    </label>
                     <input
                       type="password"
                       value={newResetPassword}
                       onChange={(e) => setNewResetPassword(e.target.value)}
                       placeholder="At least 6 characters"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-800/70 text-xs text-white placeholder:text-slate-400"
                     />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-bold mb-1">Confirm New Password</label>
+                    <label className="block text-xs font-bold mb-1 text-slate-200">
+                      Confirm New Password
+                    </label>
                     <input
                       type="password"
                       value={confirmResetPassword}
                       onChange={(e) => setConfirmResetPassword(e.target.value)}
                       placeholder="Re-enter new password"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-xs"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-white/20 bg-slate-800/70 text-xs text-white placeholder:text-slate-400"
                     />
                   </div>
-
-                  {forgotErrorMsg && <p className="text-xs text-rose-500 font-semibold">{forgotErrorMsg}</p>}
-                  {forgotStatusMsg && <p className="text-xs text-emerald-600 font-bold">{forgotStatusMsg}</p>}
-
+                  {forgotErrorMsg && (
+                    <p className="text-xs text-rose-400 font-semibold">{forgotErrorMsg}</p>
+                  )}
+                  {forgotStatusMsg && (
+                    <p className="text-xs text-emerald-400 font-bold">{forgotStatusMsg}</p>
+                  )}
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setForgotStep('lookup')}
-                      className="px-3.5 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                      className="px-3.5 py-3 rounded-xl bg-slate-800 text-xs font-bold text-slate-200"
                     >
                       Back
                     </button>
                     <button
                       type="submit"
                       disabled={isResettingPassword}
-                      className={`flex-1 py-3 rounded-2xl font-extrabold text-xs ${activeThemeAccentBtnClass}`}
+                      className="flex-1 py-3 rounded-xl bg-[#1d6ef2] hover:bg-[#2578ff] text-white font-extrabold text-xs transition"
                     >
                       {isResettingPassword ? 'Resetting...' : 'Reset Password'}
                     </button>
@@ -3642,9 +3761,8 @@ export default function MyOfizoApp() {
             </div>
           </div>
         )}
-
         {renderLanguageModal()}
-      </div>
+      </main>
     );
   }
 
@@ -4018,7 +4136,9 @@ export default function MyOfizoApp() {
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Phone Number</p>
                     <p className="font-bold">
-                      {formatDisplayPhone(profile?.phone || normalizePhoneWithCode(countryCode, profilePhone))}
+                      {formatDisplayPhone(
+                        profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)
+                      )}
                     </p>
                   </div>
                 </div>
@@ -4063,7 +4183,9 @@ export default function MyOfizoApp() {
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Emergency Contact</p>
                     {profile?.emergency_contact || emergencyContact ? (
-                      <p className="font-bold">{formatDisplayPhone(profile?.emergency_contact || emergencyContact)}</p>
+                      <p className="font-bold">
+                        {formatDisplayPhone(profile?.emergency_contact || emergencyContact)}
+                      </p>
                     ) : (
                       <p className="text-xs font-bold text-rose-600">Required</p>
                     )}
@@ -4312,7 +4434,11 @@ export default function MyOfizoApp() {
               <div className="flex items-center gap-3.5">
                 <div className="w-12 h-12 rounded-full bg-[#F2F5F9] dark:bg-slate-800 border border-blue-500/30 flex items-center justify-center text-slate-700 dark:text-slate-200 font-black text-base overflow-hidden shrink-0">
                   {avatarUrl ? (
-                    <img src={avatarUrl} alt={fullName || 'Profile'} className="w-full h-full object-cover" />
+                    <img
+                      src={avatarUrl}
+                      alt={fullName || 'Profile'}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <span>{(fullName || profile?.full_name || 'U')[0]?.toUpperCase()}</span>
                   )}
@@ -4320,7 +4446,9 @@ export default function MyOfizoApp() {
                 <div>
                   <p className="font-extrabold text-sm">{profile?.full_name || fullName || 'Profile'}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {formatDisplayPhone(profile?.phone || normalizePhoneWithCode(countryCode, profilePhone))}
+                    {formatDisplayPhone(
+                      profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)
+                    )}
                   </p>
                 </div>
               </div>
@@ -4416,6 +4544,8 @@ export default function MyOfizoApp() {
           </div>
         </nav>
 
+        {renderPrivacySecurityModal()}
+        {renderSecuritySetupModal()}
         {renderThemePickerModal()}
         <MenuModal
           activeModal={activeMenuModal}
@@ -4444,8 +4574,14 @@ export default function MyOfizoApp() {
               title="Tap to switch between Job Post and Job Find"
               className="flex flex-col items-center gap-1 group cursor-pointer focus:outline-none"
             >
-              <div className={`w-11 h-11 rounded-2xl overflow-hidden shadow-2xs ring-2 ring-blue-500/15 dark:ring-sky-400/30 group-hover:scale-105 transition ${activeThemeAccentBtnClass}`}>
-                <img src="/MyOfizo-logo.png" alt="MyOfizo Logo" className="w-full h-full object-cover" />
+              <div
+                className={`w-11 h-11 rounded-2xl overflow-hidden shadow-2xs ring-2 ring-blue-500/15 dark:ring-sky-400/30 group-hover:scale-105 transition ${activeThemeAccentBtnClass}`}
+              >
+                <img
+                  src="/MyOfizo-logo.png"
+                  alt="MyOfizo Logo"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <span className="text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700">
                 {activeMode === 'post' ? t('jobPost') : t('jobFind')} • {t('tapToSwitch')}
@@ -4476,7 +4612,9 @@ export default function MyOfizoApp() {
             >
               <span>🔔</span>
               {unseenNotificationsCount > 0 && (
-                <span className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${activeThemeAccentBtnClass}`}>
+                <span
+                  className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center ${activeThemeAccentBtnClass}`}
+                >
                   {unseenNotificationsCount}
                 </span>
               )}
@@ -4584,7 +4722,7 @@ export default function MyOfizoApp() {
                     onJobRequestCreated={() => {
                       recordRecentRoleSearch(postSearchQuery);
                       setProviderRefreshKey((k) => k + 1);
-                      if (session?.user?.id) loadEverything(session.user.id);
+                      if (session?.user?.id) loadEverything(session.user.id, session.user);
                     }}
                     onOpenChatWithProvider={(provider) => {
                       markMessagesAsSeen(String(provider.id));
@@ -4766,7 +4904,7 @@ export default function MyOfizoApp() {
                 </p>
               ) : (
                 completedMyJobsPeople.map((person) => {
-                  const isConnected = connectedIds.has(person.id);
+                  const isConnected = connectedIds.has(String(person.id));
                   return (
                     <div
                       key={person.id}
@@ -4774,7 +4912,9 @@ export default function MyOfizoApp() {
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
-                        <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDisplayPhone(person.phone)}
+                        </p>
                       </div>
                       {isConnected ? (
                         <span className="text-xs font-bold text-emerald-600">Connected</span>
@@ -4803,7 +4943,7 @@ export default function MyOfizoApp() {
               lang={appLanguage}
               onUpdated={() => {
                 setProviderRefreshKey((k) => k + 1);
-                if (session?.user?.id) loadEverything(session.user.id);
+                if (session?.user?.id) loadEverything(session.user.id, session.user);
               }}
               onOpenChat={(targetUser, prefill) => {
                 markMessagesAsSeen(String(targetUser.id));
@@ -4820,7 +4960,9 @@ export default function MyOfizoApp() {
                 onClick={() => setShowWorkerScheduled((prev) => !prev)}
                 className="w-full py-2.5 px-3 rounded-2xl bg-[#F2F5F9] dark:bg-slate-800 text-xs font-black flex items-center justify-between"
               >
-                <span>{t('activeJobsSchedule')} ({scheduledWorkerApps.length})</span>
+                <span>
+                  {t('activeJobsSchedule')} ({scheduledWorkerApps.length})
+                </span>
                 <span>{showWorkerScheduled ? t('closePanel') : t('openPanel')}</span>
               </button>
 
@@ -4985,8 +5127,12 @@ export default function MyOfizoApp() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                      <span>{job.work_date || 'Date TBD'} • {job.work_time || ''}</span>
-                      <span className="font-extrabold text-emerald-600">₹{job.pay_per_person || 0}</span>
+                      <span>
+                        {job.work_date || 'Date TBD'} • {job.work_time || ''}
+                      </span>
+                      <span className="font-extrabold text-emerald-600">
+                        ₹{job.pay_per_person || 0}
+                      </span>
                     </div>
                   </div>
                 ))
@@ -5001,7 +5147,9 @@ export default function MyOfizoApp() {
                   onChange={(e) => setHistorySort(e.target.value as any)}
                   className="rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F6F8FB] dark:bg-slate-800 px-2.5 py-1 text-xs font-bold"
                 >
-                  <option value="date">{t('sort')} {t('sortDate')}</option>
+                  <option value="date">
+                    {t('sort')} {t('sortDate')}
+                  </option>
                   <option value="completed">{t('sortCompleted')}</option>
                   <option value="cancelled">{t('sortCancelled')}</option>
                 </select>
@@ -5055,7 +5203,9 @@ export default function MyOfizoApp() {
             <div className="bg-white/95 dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-3">
               <div>
                 <p className="text-base font-black">
-                  @{profile?.username || (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')}
+                  @
+                  {profile?.username ||
+                    (profile?.full_name || 'user').toLowerCase().replace(/\s+/g, '_')}
                 </p>
               </div>
 
@@ -5075,9 +5225,10 @@ export default function MyOfizoApp() {
                 <div className="space-y-2 pt-1">
                   {people
                     .filter((p) => {
-                      if (String(p.id) === String(session.user.id)) return false;
+                      if (!session?.user?.id || String(p.id) === String(session.user.id)) return false;
                       const q = connectSearchQuery.trim().toLowerCase();
-                      const uname = p.username || (p.full_name || '').toLowerCase().replace(/\s+/g, '_');
+                      const uname =
+                        p.username || (p.full_name || '').toLowerCase().replace(/\s+/g, '_');
                       return (
                         (p.full_name || '').toLowerCase().includes(q) ||
                         uname.toLowerCase().includes(q) ||
@@ -5085,7 +5236,7 @@ export default function MyOfizoApp() {
                       );
                     })
                     .map((person) => {
-                      const isConnected = connectedIds.has(person.id);
+                      const isConnected = connectedIds.has(String(person.id));
                       return (
                         <div
                           key={person.id}
@@ -5093,7 +5244,9 @@ export default function MyOfizoApp() {
                         >
                           <div>
                             <p className="text-xs font-extrabold">{person.full_name || 'User'}</p>
-                            <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
+                            <p className="text-[11px] text-slate-500">
+                              {formatDisplayPhone(person.phone)}
+                            </p>
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -5128,13 +5281,19 @@ export default function MyOfizoApp() {
             </div>
 
             {(() => {
-              const partnersMap = new Map<string, { partner: any; lastTime: number; unread: number }>();
+              const currentUserId = session?.user?.id ? String(session.user.id) : '';
+              const partnersMap = new Map<
+                string,
+                { partner: any; lastTime: number; unread: number }
+              >();
               const seenSet = new Set(seenMessageIds);
 
               messages.forEach((m: any) => {
                 const otherId =
-                  m.sender_id === session.user.id ? String(m.receiver_id) : String(m.sender_id);
-                if (!otherId || otherId === session.user.id) return;
+                  String(m.sender_id) === currentUserId
+                    ? String(m.receiver_id)
+                    : String(m.sender_id);
+                if (!otherId || otherId === currentUserId) return;
                 const found = people.find((p) => String(p.id) === otherId);
                 const partnerObj = found || {
                   id: otherId,
@@ -5142,7 +5301,7 @@ export default function MyOfizoApp() {
                 };
                 const ts = m.created_at ? new Date(m.created_at).getTime() : 0;
                 const isIncomingUnread =
-                  String(m.receiver_id) === String(session.user.id) && !seenSet.has(String(m.id));
+                  String(m.receiver_id) === currentUserId && !seenSet.has(String(m.id));
 
                 const existing = partnersMap.get(otherId);
                 if (!existing) {
@@ -5160,8 +5319,8 @@ export default function MyOfizoApp() {
               people
                 .filter(
                   (p) =>
-                    String(p.id) !== String(session.user.id) &&
-                    connectedIds.has(p.id) &&
+                    String(p.id) !== currentUserId &&
+                    connectedIds.has(String(p.id)) &&
                     p.allow_messages !== false
                 )
                 .forEach((p) => {
@@ -5200,7 +5359,9 @@ export default function MyOfizoApp() {
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-black">{t('messageCentre')}</h3>
                       {unreadMessagesCount > 0 && (
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums ${activeThemeAccentBtnClass}`}>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums ${activeThemeAccentBtnClass}`}
+                        >
                           {unreadMessagesCount}
                         </span>
                       )}
@@ -5230,12 +5391,16 @@ export default function MyOfizoApp() {
                           <div className="flex items-center gap-2">
                             <span className="text-xs font-extrabold">{p.full_name}</span>
                             {userUnread > 0 && (
-                              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${activeThemeAccentBtnClass}`}>
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${activeThemeAccentBtnClass}`}
+                              >
                                 {userUnread}
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">Chat &gt;</span>
+                          <span className="text-xs text-blue-600 dark:text-sky-400 font-bold">
+                            Chat &gt;
+                          </span>
                         </button>
                       ))
                     )}
@@ -5247,12 +5412,10 @@ export default function MyOfizoApp() {
             <div className="bg-white/95 dark:bg-slate-900 p-4 rounded-3xl border border-slate-200/70 dark:border-slate-800 shadow-2xs space-y-2.5">
               <h3 className="text-sm font-black">{t('suggestions')}</h3>
               {completedMyJobsPeople.length === 0 ? (
-                <p className="text-xs text-slate-500">
-                  {t('suggestionsEmpty')}
-                </p>
+                <p className="text-xs text-slate-500">{t('suggestionsEmpty')}</p>
               ) : (
                 completedMyJobsPeople.map((person) => {
-                  const isConnected = connectedIds.has(person.id);
+                  const isConnected = connectedIds.has(String(person.id));
                   return (
                     <div
                       key={person.id}
@@ -5260,7 +5423,9 @@ export default function MyOfizoApp() {
                     >
                       <div>
                         <p className="text-xs font-extrabold">{person.full_name || 'Member'}</p>
-                        <p className="text-[11px] text-slate-500">{formatDisplayPhone(person.phone)}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDisplayPhone(person.phone)}
+                        </p>
                       </div>
                       {isConnected ? (
                         <span className="text-xs font-bold text-emerald-600">Connected</span>
@@ -5381,9 +5546,13 @@ export default function MyOfizoApp() {
                           <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100">
                             {notif.title}
                           </p>
-                          <p className="text-xs text-slate-600 dark:text-slate-300">{notif.detail}</p>
+                          <p className="text-xs text-slate-600 dark:text-slate-300">
+                            {notif.detail}
+                          </p>
                         </div>
-                        <span className="text-[10px] text-slate-400 shrink-0">{notif.timestamp}</span>
+                        <span className="text-[10px] text-slate-400 shrink-0">
+                          {notif.timestamp}
+                        </span>
                       </button>
 
                       {isPicked && (
@@ -5549,14 +5718,32 @@ export default function MyOfizoApp() {
             </div>
 
             <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
-              <p><strong>Status:</strong> {selectedHistoryItem.display_status}</p>
-              <p><strong>Date of Work:</strong> {selectedHistoryItem.work_date || 'N/A'}</p>
-              <p><strong>Time of Work:</strong> {selectedHistoryItem.work_time || 'N/A'}</p>
-              <p><strong>Place:</strong> {selectedHistoryItem.location_name || 'N/A'}</p>
-              <p><strong>Hirer / Worker:</strong> {selectedHistoryItem.counterparty_name || selectedHistoryItem.worker_name || 'N/A'}</p>
-              <p><strong>Pay:</strong> ₹{selectedHistoryItem.paid_amount ?? selectedHistoryItem.pay_per_person ?? 0}</p>
-              <p><strong>Payment Mode:</strong> {selectedHistoryItem.payment_method || 'N/A'}</p>
-              <p><strong>Description:</strong> {selectedHistoryItem.description || 'N/A'}</p>
+              <p>
+                <strong>Status:</strong> {selectedHistoryItem.display_status}
+              </p>
+              <p>
+                <strong>Date of Work:</strong> {selectedHistoryItem.work_date || 'N/A'}
+              </p>
+              <p>
+                <strong>Time of Work:</strong> {selectedHistoryItem.work_time || 'N/A'}
+              </p>
+              <p>
+                <strong>Place:</strong> {selectedHistoryItem.location_name || 'N/A'}
+              </p>
+              <p>
+                <strong>Hirer / Worker:</strong>{' '}
+                {selectedHistoryItem.counterparty_name || selectedHistoryItem.worker_name || 'N/A'}
+              </p>
+              <p>
+                <strong>Pay:</strong> ₹
+                {selectedHistoryItem.paid_amount ?? selectedHistoryItem.pay_per_person ?? 0}
+              </p>
+              <p>
+                <strong>Payment Mode:</strong> {selectedHistoryItem.payment_method || 'N/A'}
+              </p>
+              <p>
+                <strong>Description:</strong> {selectedHistoryItem.description || 'N/A'}
+              </p>
             </div>
 
             {buildGoogleMapsDirectionsUrl(selectedHistoryItem) && (
@@ -5588,13 +5775,28 @@ export default function MyOfizoApp() {
             </div>
 
             <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
-              <p><strong>Sender:</strong> {selectedAvailableJob.profiles?.full_name || 'Hirer'}</p>
-              <p><strong>Distance:</strong> {selectedAvailableJob.computed_distance_km} km from you</p>
-              <p><strong>Place:</strong> {selectedAvailableJob.location_name || 'Nearby Area'}</p>
-              <p><strong>Date & Time of Work:</strong> {selectedAvailableJob.work_date || 'N/A'} at {selectedAvailableJob.work_time || 'N/A'}</p>
-              <p><strong>Pay:</strong> ₹{selectedAvailableJob.pay_per_person || 0}</p>
-              <p><strong>People Needed:</strong> {selectedAvailableJob.people_needed || 1}</p>
-              <p><strong>Description:</strong> {selectedAvailableJob.description || 'No description'}</p>
+              <p>
+                <strong>Sender:</strong> {selectedAvailableJob.profiles?.full_name || 'Hirer'}
+              </p>
+              <p>
+                <strong>Distance:</strong> {selectedAvailableJob.computed_distance_km} km from you
+              </p>
+              <p>
+                <strong>Place:</strong> {selectedAvailableJob.location_name || 'Nearby Area'}
+              </p>
+              <p>
+                <strong>Date & Time of Work:</strong> {selectedAvailableJob.work_date || 'N/A'} at{' '}
+                {selectedAvailableJob.work_time || 'N/A'}
+              </p>
+              <p>
+                <strong>Pay:</strong> ₹{selectedAvailableJob.pay_per_person || 0}
+              </p>
+              <p>
+                <strong>People Needed:</strong> {selectedAvailableJob.people_needed || 1}
+              </p>
+              <p>
+                <strong>Description:</strong> {selectedAvailableJob.description || 'No description'}
+              </p>
             </div>
 
             {buildGoogleMapsDirectionsUrl(selectedAvailableJob) && (
@@ -5635,12 +5837,26 @@ export default function MyOfizoApp() {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-3">
             <h3 className="font-black text-lg">{selectedAppliedApp.jobs?.job_type}</h3>
             <div className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
-              <p><strong>Pay:</strong> ₹{selectedAppliedApp.jobs?.pay_per_person}</p>
-              <p><strong>Location:</strong> {selectedAppliedApp.jobs?.location_name}</p>
-              <p><strong>Number of People:</strong> {selectedAppliedApp.jobs?.people_needed}</p>
-              <p><strong>Date & Time of Work:</strong> {selectedAppliedApp.jobs?.work_date} at {selectedAppliedApp.jobs?.work_time}</p>
-              <p><strong>Hirer Name:</strong> {selectedAppliedApp.jobs?.profiles?.full_name}</p>
-              <p><strong>Hirer Contact:</strong> {formatDisplayPhone(selectedAppliedApp.jobs?.profiles?.phone)}</p>
+              <p>
+                <strong>Pay:</strong> ₹{selectedAppliedApp.jobs?.pay_per_person}
+              </p>
+              <p>
+                <strong>Location:</strong> {selectedAppliedApp.jobs?.location_name}
+              </p>
+              <p>
+                <strong>Number of People:</strong> {selectedAppliedApp.jobs?.people_needed}
+              </p>
+              <p>
+                <strong>Date & Time of Work:</strong> {selectedAppliedApp.jobs?.work_date} at{' '}
+                {selectedAppliedApp.jobs?.work_time}
+              </p>
+              <p>
+                <strong>Hirer Name:</strong> {selectedAppliedApp.jobs?.profiles?.full_name}
+              </p>
+              <p>
+                <strong>Hirer Contact:</strong>{' '}
+                {formatDisplayPhone(selectedAppliedApp.jobs?.profiles?.phone)}
+              </p>
             </div>
 
             {buildGoogleMapsDirectionsUrl(selectedAppliedApp.jobs) && (
@@ -5654,28 +5870,28 @@ export default function MyOfizoApp() {
               </a>
             )}
 
-            <div className="flex gap-2 pt-3">
+            <div className="flex flex-wrap gap-2 pt-3">
               <button
                 type="button"
                 onClick={() => {
                   setCompletingApp(selectedAppliedApp);
                   setPaymentChoice(null);
                 }}
-                className="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs"
+                className="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs"
               >
                 Job Completed
               </button>
               <button
                 type="button"
                 onClick={() => handleCancelApplication(selectedAppliedApp.id)}
-                className="px-4 py-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
+                className="px-3.5 py-2.5 rounded-xl bg-rose-600 text-white font-extrabold text-xs"
               >
                 Cancel Job
               </button>
               <button
                 type="button"
                 onClick={() => dismissTopNav('appliedApp')}
-                className="px-3 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
               </button>
@@ -5685,46 +5901,43 @@ export default function MyOfizoApp() {
       )}
 
       {completingApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-4">
-            <h3 className="font-black text-lg">Job Completed — Payment Method</h3>
-            <p className="text-xs text-slate-500">
-              How did you receive ₹{completingApp.jobs?.pay_per_person}?
-            </p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4">
+            <h3 className="font-black text-base">Select Payment Method</h3>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setPaymentChoice('cash')}
-                className={`py-3 rounded-2xl font-extrabold text-xs border ${
+                className={`p-3 rounded-2xl border text-xs font-extrabold ${
                   paymentChoice === 'cash'
-                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    ? 'border-emerald-500 bg-emerald-500/10'
                     : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
-                Cash Payment
+                Cash
               </button>
               <button
                 type="button"
                 onClick={() => setPaymentChoice('online')}
-                className={`py-3 rounded-2xl font-extrabold text-xs border ${
+                className={`p-3 rounded-2xl border text-xs font-extrabold ${
                   paymentChoice === 'online'
-                    ? `${activeThemeAccentBtnClass} border-transparent`
+                    ? 'border-emerald-500 bg-emerald-500/10'
                     : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
-                Online Payment
+                Online
               </button>
             </div>
             {paymentChoice === 'online' && (
-              <div className="p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 space-y-1 text-xs">
-                <p className="font-bold">Online Payment Details</p>
-                <p>UPI / Phone: {formatDisplayPhone(profile?.phone || completingApp.profiles?.phone) || 'Not set'}</p>
-                {(profile?.upi_qr_url || completingApp.profiles?.upi_qr_url) && (
+              <div className="p-3 rounded-2xl bg-[#F6F8FB] dark:bg-slate-950 text-center space-y-2">
+                {profile?.upi_qr_url ? (
                   <img
-                    src={profile?.upi_qr_url || completingApp.profiles?.upi_qr_url}
+                    src={profile.upi_qr_url}
                     alt="UPI QR"
-                    className="w-28 h-28 mx-auto rounded-xl object-contain"
+                    className="w-40 h-40 object-contain mx-auto rounded-xl"
                   />
+                ) : (
+                  <p className="text-xs text-slate-500">No UPI QR uploaded in your profile.</p>
                 )}
               </div>
             )}
@@ -5733,9 +5946,9 @@ export default function MyOfizoApp() {
                 type="button"
                 disabled={!paymentChoice}
                 onClick={handleFinalizeCompletion}
-                className="flex-1 py-3 rounded-2xl bg-emerald-600 disabled:opacity-40 text-white font-extrabold text-xs"
+                className="flex-1 py-3 rounded-xl bg-emerald-600 disabled:opacity-40 text-white font-extrabold text-xs"
               >
-                Confirm & Submit
+                Confirm Completion
               </button>
               <button
                 type="button"
@@ -5743,9 +5956,9 @@ export default function MyOfizoApp() {
                   setCompletingApp(null);
                   setPaymentChoice(null);
                 }}
-                className="px-4 py-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
+                className="px-4 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
-                Cancel
+                {t('close')}
               </button>
             </div>
           </div>
@@ -5753,126 +5966,97 @@ export default function MyOfizoApp() {
       )}
 
       {hirerPendingPaymentApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 text-center space-y-4">
-            <h3 className="font-black text-lg">Confirm Completion & Rate Worker</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 space-y-4">
+            <h3 className="font-black text-base">Confirm Payment & Rate Worker</h3>
             <p className="text-xs text-slate-500">
-              {hirerPendingPaymentApp.profiles?.full_name || 'Worker'} marked{' '}
+              Worker <strong>{hirerPendingPaymentApp.profiles?.full_name}</strong> marked{' '}
               <strong>{hirerPendingPaymentApp.jobs?.job_type}</strong> completed via{' '}
-              <strong>{hirerPendingPaymentApp.payment_method || 'payment'}</strong> (₹
-              {hirerPendingPaymentApp.jobs?.pay_per_person}).
+              <strong>{hirerPendingPaymentApp.payment_method}</strong>.
             </p>
-            <div className="flex justify-center gap-2">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRatingValue(star)}
-                  className={`w-10 h-10 rounded-full font-black text-sm ${
-                    ratingValue >= star ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 dark:bg-slate-800'
-                  }`}
-                >
-                  ★
-                </button>
-              ))}
+            <div>
+              <label className="block text-xs font-bold mb-1">Rating (1 to 5 Stars)</label>
+              <select
+                value={ratingValue}
+                onChange={(e) => setRatingValue(Number(e.target.value))}
+                className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+              >
+                <option value={5}>5 Stars - Excellent</option>
+                <option value={4}>4 Stars - Good</option>
+                <option value={3}>3 Stars - Average</option>
+                <option value={2}>2 Stars - Below Average</option>
+                <option value={1}>1 Star - Poor</option>
+              </select>
             </div>
             <button
               type="button"
               onClick={handleHirerConfirmAndRate}
-              className={`w-full py-3 rounded-2xl font-extrabold text-sm ${activeThemeAccentBtnClass}`}
+              className="w-full py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs"
             >
-              Confirm Completion & Rating
+              Confirm Payment Received
             </button>
           </div>
         </div>
       )}
 
       {showMessagesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-2xl h-[82vh] bg-white dark:bg-slate-900 rounded-3xl p-5 flex flex-col border border-slate-200 dark:border-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                {selectedChatUser && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedChatUser(null)}
-                    className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold"
-                  >
-                    ← Chats
-                  </button>
-                )}
-                <h3 className="font-black text-base">
-                  {selectedChatUser ? selectedChatUser.full_name : t('messageCentre')}
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-2xl h-[82vh] bg-white dark:bg-slate-900 rounded-3xl p-5 flex flex-col space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="font-black text-base">{t('messageCentre')}</h3>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedChatUser(null);
-                  dismissTopNav('messages');
-                }}
-                className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+                onClick={() => dismissTopNav('messages')}
+                className="px-3 py-1 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold"
               >
                 {t('close')}
               </button>
             </div>
 
-            {!selectedChatUser ? (
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 flex-1 min-h-0">
+              <div className="space-y-1.5 overflow-y-auto border-r border-slate-200 dark:border-slate-800 pr-2">
                 {(() => {
-                  const partnersMap = new Map<string, { partner: any; lastTime: number; lastBody: string; unread: number }>();
-                  const seenSet = new Set(seenMessageIds);
+                  const currentUserId = session?.user?.id ? String(session.user.id) : '';
+                  const chatListMap = new Map<string, any>();
 
                   messages.forEach((m: any) => {
                     const otherId =
-                      m.sender_id === session.user.id ? String(m.receiver_id) : String(m.sender_id);
-                    if (!otherId || otherId === session.user.id) return;
-                    const found = people.find((p) => String(p.id) === otherId);
-                    const partnerObj = found || {
-                      id: otherId,
-                      full_name: `User (${otherId.slice(0, 6)})`,
-                    };
-                    const ts = m.created_at ? new Date(m.created_at).getTime() : 0;
-                    const isIncomingUnread =
-                      String(m.receiver_id) === String(session.user.id) && !seenSet.has(String(m.id));
-
-                    const existing = partnersMap.get(otherId);
-                    if (!existing) {
-                      partnersMap.set(otherId, {
-                        partner: partnerObj,
-                        lastTime: ts,
-                        lastBody: m.body || '',
-                        unread: isIncomingUnread ? 1 : 0,
-                      });
-                    } else {
-                      if (ts >= existing.lastTime) {
-                        existing.lastTime = ts;
-                        existing.lastBody = m.body || existing.lastBody;
-                      }
-                      if (isIncomingUnread) existing.unread += 1;
+                      String(m.sender_id) === currentUserId
+                        ? String(m.receiver_id)
+                        : String(m.sender_id);
+                    if (!otherId || otherId === currentUserId) return;
+                    if (!chatListMap.has(otherId)) {
+                      const found = people.find((p) => String(p.id) === otherId);
+                      chatListMap.set(
+                        otherId,
+                        found || { id: otherId, full_name: `User (${otherId.slice(0, 6)})` }
+                      );
                     }
                   });
 
                   people
                     .filter(
                       (p) =>
-                        String(p.id) !== String(session.user.id) &&
-                        connectedIds.has(p.id) &&
+                        String(p.id) !== currentUserId &&
+                        connectedIds.has(String(p.id)) &&
                         p.allow_messages !== false
                     )
                     .forEach((p) => {
                       const key = String(p.id);
-                      if (!partnersMap.has(key)) {
-                        partnersMap.set(key, { partner: p, lastTime: 0, lastBody: '', unread: 0 });
-                      }
+                      if (!chatListMap.has(key)) chatListMap.set(key, p);
                     });
 
-                  const list = Array.from(partnersMap.values()).sort((a, b) => b.lastTime - a.lastTime);
-                  if (list.length === 0) {
-                    return <p className="text-xs text-slate-500 py-8 text-center">{t('noMessagesYet')}</p>;
+                  if (selectedChatUser?.id) {
+                    const key = String(selectedChatUser.id);
+                    if (!chatListMap.has(key)) chatListMap.set(key, selectedChatUser);
                   }
 
-                  return list.map(({ partner: p, lastBody, unread: userUnread }) => (
+                  const list = Array.from(chatListMap.values());
+                  if (list.length === 0) {
+                    return <p className="text-xs text-slate-500">{t('noMessagesYet')}</p>;
+                  }
+
+                  return list.map((p) => (
                     <button
                       key={String(p.id)}
                       type="button"
@@ -5880,125 +6064,180 @@ export default function MyOfizoApp() {
                         markMessagesAsSeen(String(p.id));
                         setSelectedChatUser(p);
                       }}
-                      className="w-full py-3.5 px-2 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                      className={`w-full text-left p-2.5 rounded-xl text-xs font-bold ${
+                        String(selectedChatUser?.id) === String(p.id)
+                          ? `${activeThemeAccentBtnClass}`
+                          : 'hover:bg-[#F2F5F9] dark:hover:bg-slate-800'
+                      }`}
                     >
-                      <div className="min-w-0 pr-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-extrabold">{p.full_name}</span>
-                          {userUnread > 0 && (
-                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${activeThemeAccentBtnClass}`}>
-                              {userUnread}
-                            </span>
-                          )}
-                        </div>
-                        {lastBody && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            {lastBody}
-                          </p>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-blue-600 dark:text-sky-400 shrink-0">Open &gt;</span>
+                      {p.full_name}
                     </button>
                   ));
                 })()}
               </div>
-            ) : (
-              <>
-                <div className="flex-1 overflow-y-auto space-y-2 py-3">
-                  {messages
-                    .filter(
-                      (m) =>
-                        (String(m.sender_id) === String(session.user.id) &&
-                          String(m.receiver_id) === String(selectedChatUser.id)) ||
-                        (String(m.sender_id) === String(selectedChatUser.id) &&
-                          String(m.receiver_id) === String(session.user.id))
-                    )
-                    .map((m) => {
-                      const mine = String(m.sender_id) === String(session.user.id);
-                      return (
-                        <div
-                          key={m.id}
-                          className={`max-w-[78%] px-3.5 py-2 rounded-2xl text-xs ${
-                            mine
-                              ? `ml-auto ${activeThemeAccentBtnClass}`
-                              : 'bg-[#F2F5F9] dark:bg-slate-800'
-                          }`}
-                        >
-                          {m.body}
-                        </div>
-                      );
-                    })}
-                </div>
-                <form onSubmit={handleSendMessage} className="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <input
-                    type="text"
-                    value={chatText}
-                    onChange={(e) => setChatText(e.target.value)}
-                    placeholder="Write a message..."
-                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className={`px-4 py-2.5 rounded-xl font-extrabold text-xs ${activeThemeAccentBtnClass}`}
-                  >
-                    Send
-                  </button>
-                </form>
-              </>
-            )}
+
+              <div className="md:col-span-2 flex flex-col justify-between min-h-0">
+                {selectedChatUser ? (
+                  <>
+                    <div className="flex-1 overflow-y-auto space-y-2 p-2">
+                      {messages
+                        .filter(
+                          (m) =>
+                            (String(m.sender_id) === String(session.user.id) &&
+                              String(m.receiver_id) === String(selectedChatUser.id)) ||
+                            (String(m.sender_id) === String(selectedChatUser.id) &&
+                              String(m.receiver_id) === String(session.user.id))
+                        )
+                        .map((m) => (
+                          <div
+                            key={m.id}
+                            className={`max-w-[80%] px-3.5 py-2 rounded-2xl text-xs ${
+                              String(m.sender_id) === String(session.user.id)
+                                ? `ml-auto ${activeThemeAccentBtnClass}`
+                                : 'bg-[#F2F5F9] dark:bg-slate-800'
+                            }`}
+                          >
+                            {m.body}
+                          </div>
+                        ))}
+                    </div>
+                    <form onSubmit={handleSendMessage} className="flex gap-2 pt-2">
+                      <input
+                        type="text"
+                        value={chatText}
+                        onChange={(e) => setChatText(e.target.value)}
+                        placeholder={`Message ${selectedChatUser.full_name}...`}
+                        className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className={`px-4 py-2.5 rounded-xl font-extrabold text-xs ${activeThemeAccentBtnClass}`}
+                      >
+                        Send
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
+                    Select a person to start chatting
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      <FirstTimeOnboarding
-        isOpen={showOnboarding}
-        userId={session.user.id}
-        initialName={profile?.full_name || fullName || ''}
-        initialPhone={profile?.phone || normalizePhoneWithCode(countryCode, profilePhone) || ''}
-        initialEmail={profile?.email || profileEmail || ''}
-        initialSeekerCard={seekerJobCard}
-        onClose={() => setShowOnboarding(false)}
-        onCompleteHirer={async (profileData) => {
-          setShowOnboarding(false);
-          setActiveMode('post');
-          if (profileData?.full_name) setFullName(profileData.full_name);
-          if (profileData?.phone) setProfilePhone(profileData.phone);
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
-          }
-          await supabase
-            .from('profiles')
-            .update({
-              role: 'hirer',
-              onboarding_completed: true,
-            })
-            .eq('id', session.user.id);
-          loadEverything(session.user.id);
-        }}
-        onCompleteSeeker={async (profileData, cardData) => {
-          setShowOnboarding(false);
-          setActiveMode('find');
-          if (profileData?.full_name) setFullName(profileData.full_name);
-          if (profileData?.phone) setProfilePhone(profileData.phone);
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
-            if (cardData) {
-              window.localStorage.setItem(SEEKER_CARD_KEY, JSON.stringify(cardData));
-              setSeekerJobCard(cardData);
-            }
-          }
-          await supabase
-            .from('profiles')
-            .update({
-              role: 'seeker',
-              onboarding_completed: true,
-            })
-            .eq('id', session.user.id);
-          loadEverything(session.user.id);
-        }}
-      />
+      {showOnboarding && (
+        <FirstTimeOnboarding
+          initialRole={profile?.role === 'seeker' ? 'seeker' : 'hirer'}
+          initialName={profile?.full_name || fullName || ''}
+          initialPhone={formatDisplayPhone(
+            profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)
+          )}
+          initialEmail={profile?.email || profileEmail || ''}
+          initialLanguage={appLanguage}
+          existingSeekerCard={seekerJobCard}
+          onComplete={async (data: any) => {
+            if (!session?.user) return;
+            const cleanOnboardPhone =
+              normalizePhoneWithCode(countryCode, data.phone || profilePhone) ||
+              profile?.phone ||
+              session.user.phone ||
+              '';
 
+            const nextLang = normalizeLanguageCode(data.preferredLanguage || appLanguage);
+            setAppLanguage(nextLang);
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(LANG_STORAGE_KEY, nextLang);
+              window.localStorage.setItem(`${ONBOARDING_DONE_KEY}_${session.user.id}`, '1');
+            }
+
+            if (data.role === 'seeker') {
+              setActiveMode('find');
+              if (typeof window !== 'undefined') {
+                window.localStorage.setItem(MODE_STORAGE_KEY, 'find');
+              }
+              if (data.seekerCard) {
+                setSeekerJobCard(data.seekerCard);
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem(SEEKER_CARD_KEY, JSON.stringify(data.seekerCard));
+                }
+              }
+            } else {
+              setActiveMode('post');
+              if (typeof window !== 'undefined') {
+                window.localStorage.setItem(MODE_STORAGE_KEY, 'post');
+              }
+            }
+
+            const profilePayload: Record<string, any> = {
+              id: session.user.id,
+              full_name: data.fullName.trim(),
+              phone: cleanOnboardPhone,
+              email: data.email.trim() || null,
+              role: data.role,
+              preferred_language: nextLang,
+              onboarding_completed: true,
+            };
+
+            const { data: savedProf, error: profErr } = await supabase
+              .from('profiles')
+              .upsert(profilePayload)
+              .select()
+              .single();
+
+            if (!profErr && savedProf) {
+              setProfile(savedProf);
+            } else {
+              setProfile((prev: any) => ({
+                ...(prev || {}),
+                id: session.user.id,
+                full_name: data.fullName.trim(),
+                phone: cleanOnboardPhone,
+                email: data.email.trim() || null,
+                role: data.role,
+                preferred_language: nextLang,
+                onboarding_completed: true,
+              }));
+            }
+
+            setShowOnboarding(false);
+            setShowProfileScreen(false);
+            setProfileSubView('hub');
+            setIsEditingDetails(false);
+            if (typeof window !== 'undefined' && !window.localStorage.getItem(PERMISSIONS_GRANTED_KEY)) {
+              setShowPermissions(true);
+            }
+
+            if (data.role === 'seeker' && data.seekerCard) {
+              const card = data.seekerCard;
+              await supabase.from('service_providers').upsert(
+                {
+                  user_id: session.user.id,
+                  provider_name: card.fullName || data.fullName.trim(),
+                  phone: card.phone || cleanOnboardPhone,
+                  category: card.jobCategory,
+                  experience_years: Number(card.experienceYears) || 1,
+                  hourly_rate: Number(card.expectedPay) || 300,
+                  location_text: card.locationName || currentAreaLabel || 'Nearby Area',
+                  bio: card.skillsSummary || `${card.jobCategory} available for daily work`,
+                  is_available: true,
+                },
+                { onConflict: 'user_id' }
+              );
+              setProviderRefreshKey((k) => k + 1);
+            }
+
+            await loadEverything(session.user.id, session.user);
+          }}
+        />
+      )}
+
+      {renderPrivacySecurityModal()}
+      {renderSecuritySetupModal()}
       {renderThemePickerModal()}
+
       <MenuModal
         activeModal={activeMenuModal}
         onClose={() => dismissTopNav('menuModal')}
