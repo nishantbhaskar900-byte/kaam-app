@@ -6193,9 +6193,9 @@ export default function MyOfizoApp() {
               setProfile((prev: any) => ({
                 ...(prev || {}),
                 id: session.user.id,
-                full_name: data.fullName.trim(),
+                full_name: (data.fullName || data.full_name || '').trim(),
                 phone: cleanOnboardPhone,
-                email: data.email.trim() || null,
+                email: (data.email || profileEmail || '').trim() || null,
                 role: data.role,
                 preferred_language: nextLang,
                 onboarding_completed: true,
@@ -6215,7 +6215,7 @@ export default function MyOfizoApp() {
               await supabase.from('service_providers').upsert(
                 {
                   user_id: session.user.id,
-                  provider_name: card.fullName || data.fullName.trim(),
+                  provider_name: card.fullName || (data.fullName || data.full_name || '').trim(),
                   phone: card.phone || cleanOnboardPhone,
                   category: card.jobCategory,
                   experience_years: Number(card.experienceYears) || 1,
