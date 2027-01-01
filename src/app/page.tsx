@@ -7,6 +7,7 @@ import RegisterProviderForm from '@/components/RegisterProviderform';
 import ProviderSuggestions from '@/components/ProviderSuggestions';
 import WorkerJobRequestsPanel from '@/components/WorkerJobRequestsPanel';
 import FirstTimeOnboarding, { type SeekerJobCard } from '@/components/FirstTimeOnboarding';
+import JoinMyOfizoFlow from '@/components/JoinMyOfizoFlow';
 
 const SECURITY_QUESTIONS: string[] = [
   'What is the name of your first school or hometown?',
@@ -4397,26 +4398,24 @@ export default function MyOfizoApp() {
           </div>
         )}
 
-        {showRegisterWorkCard && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-black text-base">{t('registerWorkCard')}</h3>
-                <button
-                  type="button"
-                  onClick={() => dismissTopNav('registerWorkCard')}
-                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
-                >
-                  {t('close')}
-                </button>
-              </div>
-              <RegisterProviderForm
-                onSuccess={() => {
-                  setProviderRefreshKey((prev) => prev + 1);
-                  dismissTopNav('registerWorkCard');
-                }}
-              />
-            </div>
+        {showRegisterWorkCard && session?.user?.id && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <JoinMyOfizoFlow
+              userId={session.user.id}
+              shellClassName={activeThemeShellBgClass}
+              accentBtnClass={activeThemeAccentBtnClass}
+              watermark={selectedTheme === 'theme1_workflow' ? <WorkFlowWatermarkLayer /> : undefined}
+              roleOptions={JOB_TYPES}
+              initialPhone={profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}
+              initialEmail={profile?.email || profileEmail}
+              initialFullName={profile?.full_name || fullName}
+              initialUpiQrUrl={profile?.upi_qr_url || upiQrUrl}
+              onBack={() => dismissTopNav('registerWorkCard')}
+              onRegistered={async () => {
+                setProviderRefreshKey((prev) => prev + 1);
+                await loadEverything(session.user.id, session.user);
+              }}
+            />
           </div>
         )}
 
@@ -4606,26 +4605,24 @@ export default function MyOfizoApp() {
         </div>
       </nav>
 
-        {showRegisterWorkCard && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-black text-base">{t('joinMyOfizo')}</h3>
-                <button
-                  type="button"
-                  onClick={() => dismissTopNav('registerWorkCard')}
-                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-bold"
-                >
-                  {t('close')}
-                </button>
-              </div>
-              <RegisterProviderForm
-                onSuccess={() => {
-                  setProviderRefreshKey((prev) => prev + 1);
-                  dismissTopNav('registerWorkCard');
-                }}
-              />
-            </div>
+        {showRegisterWorkCard && session?.user?.id && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <JoinMyOfizoFlow
+              userId={session.user.id}
+              shellClassName={activeThemeShellBgClass}
+              accentBtnClass={activeThemeAccentBtnClass}
+              watermark={selectedTheme === 'theme1_workflow' ? <WorkFlowWatermarkLayer /> : undefined}
+              roleOptions={JOB_TYPES}
+              initialPhone={profile?.phone || normalizePhoneWithCode(countryCode, profilePhone)}
+              initialEmail={profile?.email || profileEmail}
+              initialFullName={profile?.full_name || fullName}
+              initialUpiQrUrl={profile?.upi_qr_url || upiQrUrl}
+              onBack={() => dismissTopNav('registerWorkCard')}
+              onRegistered={async () => {
+                setProviderRefreshKey((prev) => prev + 1);
+                await loadEverything(session.user.id, session.user);
+              }}
+            />
           </div>
         )}
         {renderPrivacySecurityModal()}
